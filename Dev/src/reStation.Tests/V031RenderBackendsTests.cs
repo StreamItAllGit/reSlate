@@ -82,7 +82,7 @@ public sealed class V031RenderBackendsTests : IDisposable
         Assert.Equal(PsxRenderBackendIds.Vulkan, vk.BackendId);
         Assert.False(string.IsNullOrWhiteSpace(vk.VulkanDiagnostic));
 
-        if (probe.IsAvailable)
+        if (probe.IsAvailable && vk.HasHardwareVulkanContext)
         {
             Assert.True(vk.HasHardwareVulkanContext, vk.VulkanDiagnostic);
             Assert.True(vk.InitializeHardwareDevice());

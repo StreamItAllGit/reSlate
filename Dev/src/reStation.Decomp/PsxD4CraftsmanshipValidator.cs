@@ -211,8 +211,16 @@ public static partial class PsxD4CraftsmanshipValidator
                     string objPath = Path.Combine(objDir, $"{pass}_{i}.o");
                     (int rc, string stderr) = await PsxCleanRoomValidator.RunCompilerProcessAsync(cc, [.. args, "-c", sources[i], "-o", objPath], Path.GetDirectoryName(sources[i])!, ct).ConfigureAwait(false);
                     PsxCompilerDiagnosticsSummary diag = ParseCompilerDiagnostics(stderr, pass);
+                    if (!isZig && pass == "mips-elf32" && rc != 0 && diag.ErrorCount == 0 && IsCompilerTargetOrToolchainUnavailable(stderr))
+                    {
+                        return new(false, 0, 1, warns, Array.Empty<string>(),
+                            [new(PsxD4TellFamilies.CompilerDiagnostic, "D4-CC-NA", "compiler", 0, cc, TrimSnippet(stderr))],
+                            null, $"MIPS cross-compiler target unavailable on host '{cc}': {TrimSnippet(stderr)}");
+                    }
                     int passErrs = diag.ErrorCount + (rc != 0 && diag.ErrorCount == 0 ? 1 : 0);
                     errs += passErrs; warns += diag.WarningCount; violations.AddRange(diag.Violations);
+                    if (rc != 0 && diag.ErrorCount == 0)
+                        violations.Add(new(PsxD4TellFamilies.CompilerDiagnostic, "D4-CC-ERR", $"{pass}:{Path.GetFileName(sources[i])}", 0, TrimSnippet(stderr), string.IsNullOrWhiteSpace(stderr) ? $"Compiler exited with code {rc}." : TrimSnippet(stderr)));
                     if (pass == "mips-elf32" && (passErrs > 0 || diag.WarningCount > 0 || !PsxParityAndByteMatchVerifier.IsMipsElf32Object(objPath))) mipsOk = false;
                     if (pass == "host-parity" && (passErrs > 0 || diag.WarningCount > 0 || !File.Exists(objPath))) hostOk = false;
                 }
@@ -428,4 +436,15 @@ public static partial class PsxD4CraftsmanshipValidator
 
     private static int LineOf(string text, int index) { int l = 1; for (int i = 0; i < index && i < text.Length; i++) if (text[i] == '\n') l++; return l; }
     private static string TrimSnippet(string s) { string t = Regex.Replace(s, @"\s+", " ").Trim(); return t.Length > 72 ? t[..72] + "..." : t; }
+
+    private static bool IsCompilerTargetOrToolchainUnavailable(string? stderr)
+    {
+        if (string.IsNullOrWhiteSpace(stderr)) return false;
+        return stderr.Contains("unknown target", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("unable to create target", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("unsupported target", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("No available targets are compatible", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("unrecognized command-line option", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("unable to execute command", StringComparison.OrdinalIgnoreCase);
+    }
 }

@@ -18,8 +18,16 @@
 ## 1-Minute Quickstart
 
 1. **Install or Extract:** Download **`reSlate-Setup-v0.3.3-win-x64.exe`** (or **`reSlate-v0.3.3-win-x64-Portable.zip`**) from [GitHub Releases](https://github.com/StreamItAllGit/reSlate/releases), or launch directly via [reEngine](https://github.com/StreamItAllGit/reEngine).
-2. **Add Your Clean-Room Module & Disc Media:** Point `reSlate` at a clean-room `.recomp` cartridge and your own legally dumped optical/archive image (`.chd`, `.bin`+`.cue`, `.iso`, `.7z`, `.zip`).
+2. **Add Your Clean-Room Module & Disc Media:** Launch `reSlate.exe` directly to open the interactive Media Gate, or point `--module` at a clean-room `.recomp` cartridge (built with `reSlate.Compiler` or from a compatible cartridge repository) and your own legally dumped optical/archive image (`.chd`, `.bin`+`.cue`, `.iso`, `.7z`, `.zip`). See [Dev/docs/USER_GUIDE.md](Dev/docs/USER_GUIDE.md) for cartridge creation and media setup.
 3. **Compile Locally & Play:** On first launch, `reSlate.Compiler` builds `<Game>.Generated.dll` locally under `<dataDir>\cache\` and boots straight into native hardware rendering.
+
+```mermaid
+flowchart LR
+  Media["Your .chd / .bin+.cue / .iso"] --> Ingest["SHA-256 & ISO-9660 Ingest"]
+  Module["Clean-Room .recomp Cartridge"] --> Compiler["Local reSlate.Compiler (dataDir/cache)"]
+  Ingest --> Compiler
+  Compiler --> Runtime["Native .NET 8.0 + OpenGL / Vulkan / ParallelCpu"]
+```
 
 ```powershell
 # Launch a clean-room .recomp module with user-supplied disc media

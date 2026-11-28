@@ -240,7 +240,9 @@ function Resolve-FoundationSandboxRunner([string]$RepoRoot) {
             $candidates.Add((Join-Path (Split-Path -Parent $primaryRepo) "Foundation\Dev\tools\run_sandbox_e2e.py"))
         }
     } catch { $null = $_ }
-    return ($candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1)
+    $found = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($null -eq $found) { return "" }
+    return [string]$found
 }
 
 function Get-SandboxChildEnv([string]$ToolsDir) {
@@ -276,7 +278,9 @@ function Resolve-SharedLibsSdkDir([string]$RepoRoot, [string]$Version) {
             $candidates.Add((Join-Path (Split-Path -Parent (Split-Path -Parent $primaryRepo)) "SharedLibs\reSlate\v$Version"))
         }
     } catch { $null = $_ }
-    return ($candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1)
+    $found = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($null -eq $found) { return "" }
+    return [string]$found
 }
 
 function Test-Stage2SharedLibsCompilerSmoke([string]$SdkDir) {

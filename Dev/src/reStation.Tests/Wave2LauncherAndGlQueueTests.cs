@@ -323,7 +323,10 @@ public sealed class Wave2LauncherAndGlQueueTests : IDisposable
         using JsonDocument doc = JsonDocument.Parse(stdout);
         Assert.True(doc.RootElement.GetProperty("dryRun").GetBoolean());
         Assert.Equal("0.3.3", doc.RootElement.GetProperty("version").GetString());
-        Assert.Contains("run_sandbox_e2e.py", doc.RootElement.GetProperty("sandboxRunner").GetString(), StringComparison.OrdinalIgnoreCase);
+        string runnerPath = doc.RootElement.GetProperty("sandboxRunner").GetString() ?? string.Empty;
+        string siblingRunner = Path.GetFullPath(Path.Combine(devDir, "..", "..", "Foundation", "Dev", "tools", "run_sandbox_e2e.py"));
+        if (File.Exists(siblingRunner))
+            Assert.Contains("run_sandbox_e2e.py", runnerPath, StringComparison.OrdinalIgnoreCase);
 
         string helpersPath = Path.Combine(devDir, "scripts", "stage2_e2e_helpers.ps1");
         string envProbeCmd =
