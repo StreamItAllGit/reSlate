@@ -18,7 +18,7 @@
   "tasklistDetailLevel": 3,
   "openTaskCount": 24,
   "completedTaskCount": 46,
-  "openReportCount": 3,
+  "openReportCount": 5,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
   "gates": {
@@ -39,5 +39,5 @@
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
     "autoPostOnRelease": true
   },
-  "updatedAtUtc": "2026-11-28T08:50:00.000Z"
+  "updatedAtUtc": "2026-11-28T20:21:00.000Z"
 }
