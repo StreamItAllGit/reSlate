@@ -18,21 +18,58 @@ public static class QuickSaveTrailer
     public const ushort TrailerVersion = 1;
     public const string ChunkBios = "BIOS";
     public const string ChunkMemCard = "MCD2";
+    public const string ChunkDisc = "DISC";
     public const string ChunkOverlay = "OVLY";
     private const uint MemCardChunkMagic = 0x3244434DU; // "MCD2"
     private const ushort MemCardChunkVersion = 1;
+    private const uint DiscChunkMagic = 0x43534944U; // "DISC"
+    private const ushort DiscChunkVersion = 1;
     private const int MaxChunkCount = 64;
     private const int MaxPayloadBytes = 16 * 1024 * 1024;
 
-    /// <summary>Captures default runtime extension chunks ("BIOS", "MCD2") from <paramref name="cpu"/> for slot saves.</summary>
+    /// <summary>Captures default runtime extension chunks ("BIOS", "MCD2", "DISC") from <paramref name="cpu"/> for slot saves.</summary>
     public static IReadOnlyDictionary<string, byte[]> CaptureDefaultChunks(PsxCpu cpu)
     {
         ArgumentNullException.ThrowIfNull(cpu);
-        return new Dictionary<string, byte[]>(2, StringComparer.Ordinal)
+        return new Dictionary<string, byte[]>(3, StringComparer.Ordinal)
         {
             [ChunkBios] = cpu.Bios.CaptureSnapshot(),
-            [ChunkMemCard] = CaptureMemCardChunk(cpu)
+            [ChunkMemCard] = CaptureMemCardChunk(cpu),
+            [ChunkDisc] = CaptureDiscChunk(cpu)
         };
+    }
+
+    /// <summary>Serializes active disc index, disc count, serial, and image leaf filename for the "DISC" RSTX chunk.</summary>
+    public static byte[] CaptureDiscChunk(PsxCpu cpu)
+    {
+        ArgumentNullException.ThrowIfNull(cpu);
+        using var ms = new MemoryStream(128);
+        using var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true);
+        w.Write(DiscChunkMagic);
+        w.Write(DiscChunkVersion);
+        w.Write(cpu.CdRom.ActiveDiscIndex);
+        w.Write(cpu.CdRom.DiscCount);
+        w.Write(cpu.Disc?.SerialNumber ?? string.Empty);
+        w.Write(Path.GetFileName(cpu.Disc?.PrimaryImagePath ?? string.Empty));
+        w.Flush();
+        return ms.ToArray();
+    }
+
+    /// <summary>Restores the active disc selection encoded in a "DISC" RSTX chunk without prompting.</summary>
+    public static void RestoreDiscChunk(PsxCpu cpu, ReadOnlySpan<byte> payload)
+    {
+        ArgumentNullException.ThrowIfNull(cpu);
+        if (payload.Length < 14) throw new InvalidDataException("Invalid DISC RSTX chunk length.");
+        using var ms = new MemoryStream(payload.ToArray(), writable: false);
+        using var r = new BinaryReader(ms, Encoding.UTF8);
+        if (r.ReadUInt32() != DiscChunkMagic || r.ReadUInt16() != DiscChunkVersion)
+            throw new InvalidDataException("Invalid DISC RSTX chunk header.");
+        int activeDiscIndex = r.ReadInt32();
+        int discCount = r.ReadInt32();
+        _ = r.ReadString(); // serial
+        _ = r.ReadString(); // leaf filename
+        if (discCount > 1 && activeDiscIndex >= 0 && activeDiscIndex != cpu.CdRom.ActiveDiscIndex)
+            _ = cpu.CdRom.SwitchDisc(activeDiscIndex);
     }
 
     /// <summary>Serializes Slot 1+2 memory card dirty/flag/protocol state for the "MCD2" RSTX chunk.</summary>

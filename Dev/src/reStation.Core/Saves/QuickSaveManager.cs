@@ -25,13 +25,14 @@ public static class QuickSaveManager
     public const int SchemaVersion = 1;
     public const int MaxSlots = 10;
 
-    public static string GetSlotPath(string dataDir, string moduleId, int slot)
+    public static string GetSlotPath(string dataDir, string moduleId, int slot, string? saveDir = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
         ArgumentException.ThrowIfNullOrWhiteSpace(moduleId);
         if (slot is < 0 or >= MaxSlots) throw new ArgumentOutOfRangeException(nameof(slot));
 
-        string savesDir = Path.Combine(Path.GetFullPath(dataDir), "saves");
+        string saveBaseDir = Bios.MemCardMcrStore.ResolveSaveBaseDir(dataDir, saveDir);
+        string savesDir = AppEnvironment.AssertPathContained(Path.Combine(saveBaseDir, "saves"), saveBaseDir);
         Directory.CreateDirectory(savesDir);
         string safeId = string.Concat(moduleId.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == '.' ? '_' : c));
         if (string.IsNullOrWhiteSpace(safeId)) safeId = "module";
@@ -41,14 +42,14 @@ public static class QuickSaveManager
     public static void Save(PsxCpu cpu, string dataDir, string moduleId, int slot)
     {
         ArgumentNullException.ThrowIfNull(cpu);
-        string path = GetSlotPath(dataDir, moduleId, slot);
+        string path = GetSlotPath(dataDir, moduleId, slot, cpu.SaveDirectory);
         SaveToFileWithTrailer(cpu, path, moduleId, QuickSaveTrailer.CaptureDefaultChunks(cpu), cpu.Logger);
     }
 
     public static bool TryLoad(PsxCpu cpu, string dataDir, string moduleId, int slot)
     {
         ArgumentNullException.ThrowIfNull(cpu);
-        string path = GetSlotPath(dataDir, moduleId, slot);
+        string path = GetSlotPath(dataDir, moduleId, slot, cpu.SaveDirectory);
         if (!File.Exists(path)) return false;
         try
         {
@@ -62,12 +63,12 @@ public static class QuickSaveManager
     }
 
     /// <summary>Lists all occupied quick-save slots (0..MaxSlots-1) for <paramref name="moduleId"/>.</summary>
-    public static IReadOnlyList<QuickSaveSlotInfo> ListSlots(string dataDir, string moduleId)
+    public static IReadOnlyList<QuickSaveSlotInfo> ListSlots(string dataDir, string moduleId, string? saveDir = null)
     {
         var list = new List<QuickSaveSlotInfo>();
         for (int slot = 0; slot < MaxSlots; slot++)
         {
-            string path = GetSlotPath(dataDir, moduleId, slot);
+            string path = GetSlotPath(dataDir, moduleId, slot, saveDir);
             if (!File.Exists(path)) continue;
             var info = new FileInfo(path);
             list.Add(new QuickSaveSlotInfo(slot, path, info.Length, info.LastWriteTimeUtc));
@@ -76,9 +77,9 @@ public static class QuickSaveManager
     }
 
     /// <summary>Deletes a quick-save slot if present; returns true if a file was deleted.</summary>
-    public static bool Delete(string dataDir, string moduleId, int slot)
+    public static bool Delete(string dataDir, string moduleId, int slot, string? saveDir = null)
     {
-        string path = GetSlotPath(dataDir, moduleId, slot);
+        string path = GetSlotPath(dataDir, moduleId, slot, saveDir);
         if (!File.Exists(path)) return false;
         File.Delete(path);
         return true;
@@ -130,6 +131,11 @@ public static class QuickSaveManager
         if (chunks.TryGetValue(QuickSaveTrailer.ChunkMemCard, out byte[]? mcdPayload))
         {
             QuickSaveTrailer.RestoreMemCardChunk(cpu, mcdPayload);
+        }
+
+        if (chunks.TryGetValue(QuickSaveTrailer.ChunkDisc, out byte[]? discPayload))
+        {
+            QuickSaveTrailer.RestoreDiscChunk(cpu, discPayload);
         }
 
         cpu.Bus.NotifyRamWriteRange(0, PsxMemoryBus.RamSize);

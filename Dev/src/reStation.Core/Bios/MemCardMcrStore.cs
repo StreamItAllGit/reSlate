@@ -28,15 +28,47 @@ public sealed partial class MemCardMcrStore
     private readonly bool[] _dirty = new bool[SlotCount];
     private long _lastFlushedVBlank = -1;
 
-    public MemCardMcrStore(string dataDir, string? cardIdentity = null, string? serialFallback = null, Action<string>? warnLogger = null)
+    public MemCardMcrStore(string dataDir, string? cardIdentity = null, string? serialFallback = null, Action<string>? warnLogger = null, string? saveDir = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
         _dataDir = Path.GetFullPath(dataDir);
-        _memcardsDir = AppEnvironment.AssertPathContained(Path.Combine(_dataDir, "memcards"), _dataDir);
+        string saveBaseDir = ResolveSaveBaseDir(_dataDir, saveDir);
+        _memcardsDir = AppEnvironment.AssertPathContained(Path.Combine(saveBaseDir, "memcards"), saveBaseDir);
         _warnLogger = warnLogger;
         Directory.CreateDirectory(_memcardsDir);
         MigrateLegacySavesNonDestructive();
         SetCardIdentity(cardIdentity, serialFallback);
+    }
+
+    public static string ResolveSaveBaseDir(string dataDir, string? saveDir)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
+        string fullData = Path.GetFullPath(dataDir);
+        if (string.IsNullOrWhiteSpace(saveDir))
+            return fullData;
+
+        string trimmed = saveDir.Trim();
+        string candidate = Path.IsPathRooted(trimmed)
+            ? Path.GetFullPath(trimmed)
+            : AppEnvironment.AssertPathContained(Path.Combine(fullData, trimmed), fullData);
+
+        string? isoEnv = Environment.GetEnvironmentVariable("APP_ISOLATED_TEST");
+        bool isIsolated = string.Equals(isoEnv, "1", StringComparison.OrdinalIgnoreCase) ||
+                          string.Equals(isoEnv, "true", StringComparison.OrdinalIgnoreCase);
+        if (isIsolated)
+        {
+            SandboxResolution sb = SandboxEnvironmentSeam.ResolveCurrent();
+            if (sb.IsSandboxActive)
+                return SandboxEnvironmentSeam.AssertSandboxPathIfActive(candidate, sb);
+
+            string tempRoot = Path.GetFullPath(Path.GetTempPath());
+            string allowedRoot = candidate.StartsWith(fullData, StringComparison.OrdinalIgnoreCase)
+                ? fullData
+                : tempRoot;
+            return AppEnvironment.AssertPathContained(candidate, allowedRoot);
+        }
+
+        return candidate;
     }
 
     public string MemcardsDirectory => _memcardsDir;

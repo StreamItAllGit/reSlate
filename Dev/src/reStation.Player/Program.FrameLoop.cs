@@ -6,6 +6,7 @@
 using System.Diagnostics;
 using Foundation.Core;
 using Foundation.Retro;
+using reEngine.Host.Input;
 using reStation.Contracts;
 using reStation.Core;
 using reStation.Core.Audio;
@@ -21,7 +22,9 @@ internal static unsafe partial class Program
 {
     internal sealed class LoopState
     {
-        public IntPtr Gamepad = HostInputMapper.OpenFirstGamepad();
+        public IntPtr Gamepad = IntPtr.Zero;
+        public readonly Sdl3GamepadProvider GamepadProvider = new();
+        public (float RightX, float RightY) LastPort0RightStick;
         public float MouseDx, MouseDy;
         public bool MouseCaptured, UserReleasedMouse, QuitRequested, PrevSave, PrevLoad, UiDirty = true;
         public bool WheelUp, WheelDown, IsOffscreen;
@@ -33,6 +36,7 @@ internal static unsafe partial class Program
         public bool ActiveFastForwardThisFrame;
         public string DiscInfo = string.Empty;
         public string? PendingBackendSwitch;
+        public string? PendingManualScreenshotPath;
         public readonly byte[] LatchedKeys = new byte[KeyBindingsConfig.MaxScancode + 1];
         public readonly HashSet<string> PrevNativeActions = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<string> ActiveNativeBuffer = new();
@@ -70,7 +74,7 @@ internal static unsafe partial class Program
         var overlay = new UiOverlayPresenter();
         var st = new LoopState
         {
-            DiscInfo = discManifest is null ? "No disc attached" : $"{discManifest.SerialNumber} ({discManifest.Files.Count} files)"
+            DiscInfo = UiOverlayPresenter.FormatDiscInfo(discManifest, cpu.CdRom.ActiveDiscIndex, cpu.CdRom.DiscCount)
         };
 
         bool isOffscreen = !video.HasWindow;
@@ -81,7 +85,8 @@ internal static unsafe partial class Program
 #endif
 
         var audioSpec = new SdlAudioSpec { Format = Sdl3Native.AudioS16Le, Channels = 2, Freq = PsxSpu.SampleRate };
-        IntPtr audioStream = video.SdlAvailable && !isOffscreen
+        bool audioMutedByCli = string.Equals(options.AudioDriver, "null", StringComparison.OrdinalIgnoreCase);
+        IntPtr audioStream = video.SdlAvailable && !isOffscreen && !audioMutedByCli
             ? Sdl3Native.SDL_OpenAudioDeviceStream(Sdl3Native.DefaultAudioPlaybackDevice, &audioSpec, IntPtr.Zero, IntPtr.Zero)
             : IntPtr.Zero;
         if (audioStream != IntPtr.Zero) _ = Sdl3Native.SDL_ResumeAudioStreamDevice(audioStream);
@@ -105,6 +110,9 @@ internal static unsafe partial class Program
             IsFastForwardActive: () => st.ActiveFastForwardThisFrame,
             FastForwardMultiplier: () => settings.FastForwardMultiplier));
 
+        using var rumbleDispatcher = new HostRumbleDispatcher(st.GamepadProvider, settings);
+        cpu.Joypad.OnRumbleRequested = rumbleDispatcher.OnGuestRumble;
+
         try
         {
             while (!st.QuitRequested && !host.HasFinished)
@@ -126,16 +134,19 @@ internal static unsafe partial class Program
                     ApplyLiveBackendSwitch(video, cpu, drawer, overlay, settings, env, logger, st, nextBackend);
                 }
 
-                HostInputState input = HostInputMapper.BuildLiveInput(
+                HostInputState input = HostInputMapper.BuildLiveInputFromProvider(
                     cpu, drawer.IsOpen, video.SdlAvailable, settings, globalProfile.KeyBindings, profileProvider,
-                    st.Gamepad, ref st.MouseDx, ref st.MouseDy, st.WheelUp, st.WheelDown,
+                    st.GamepadProvider, ref st.MouseDx, ref st.MouseDy, st.WheelUp, st.WheelDown,
                     st.LatchedKeys, st.LatchedMouseMask,
                     gameModule as INativeGameActionHook, st.PrevNativeActions, st.ActiveNativeBuffer, st.PressedNativeBuffer,
-                    out bool releaseMouseCapture
+                    out bool releaseMouseCapture, out st.LastPort0RightStick
 #if DEBUG || RESTATION_TEST_AUTOMATION
                     , bridge.Diagnostics
 #endif
                     );
+                bool windowFocused = isOffscreen || !video.HasWindow || !video.SdlAvailable ||
+                    (Sdl3Native.SDL_GetWindowFlags(video.Window) & Sdl3Native.WindowInputFocus) != 0UL;
+                rumbleDispatcher.Tick(drawer.IsOpen || cpu.ExitRequested, windowFocused);
                 st.ActiveFastForwardThisFrame = ResolveEffectiveFastForward(video, drawer, settings, globalProfile.KeyBindings, profileProvider, st, bridge);
                 st.WheelUp = false; st.WheelDown = false;
                 Array.Clear(st.LatchedKeys);
@@ -155,7 +166,9 @@ internal static unsafe partial class Program
                 bool ranSubTickPresents = host.SubTickPresentsInStep > 0;
                 bool skipIdleSecondVBlank = !ranSubTickPresents && st.SuppressNextIdleSubTickVBlank && cpu.Gpu.FrameDrawOps == 0 && !st.UiDirty;
                 bool wantAutoShot = !string.IsNullOrWhiteSpace(autoShotPath) && (maxFrames > 0 ? st.HostFrame + 1 >= maxFrames : st.HostFrame + 1 == 2);
-                string? frameShot = wantAutoShot ? autoShotPath : null;
+                string? manualShot = Interlocked.Exchange(ref st.PendingManualScreenshotPath, null);
+                string? frameShot = wantAutoShot ? autoShotPath : manualShot;
+                st.DiscInfo = UiOverlayPresenter.FormatDiscInfo(cpu.Disc, cpu.CdRom.ActiveDiscIndex, cpu.CdRom.DiscCount);
 
 #if DEBUG || RESTATION_TEST_AUTOMATION
                 int drainedAudio = DrainAudioWithFastForwardDecimation(cpu.Spu.Output, audioStream, audioBuf, st.LastGuestSlices, bridge.Diagnostics);
@@ -234,6 +247,9 @@ internal static unsafe partial class Program
         }
         finally
         {
+            cpu.Joypad.OnRumbleRequested = null;
+            rumbleDispatcher.StopAll();
+            st.GamepadProvider.Dispose();
             if (audioStream != IntPtr.Zero) Sdl3Native.SDL_DestroyAudioStream(audioStream);
             if (st.Gamepad != IntPtr.Zero) Sdl3Native.SDL_CloseGamepad(st.Gamepad);
         }
@@ -277,7 +293,7 @@ internal static unsafe partial class Program
         float mdx = !drawer.IsOpen && st.MouseCaptured ? st.MouseDx : 0f;
         float mdy = !drawer.IsOpen && st.MouseCaptured ? st.MouseDy : 0f;
         st.MouseDx = 0f; st.MouseDy = 0f;
-        (float sx, float sy) = video.SdlAvailable ? HostInputMapper.ReadRightStick(st.Gamepad) : (0f, 0f);
+        (float sx, float sy) = video.SdlAvailable ? st.LastPort0RightStick : (0f, 0f);
         return (mdx, mdy, sx, sy);
     }
 

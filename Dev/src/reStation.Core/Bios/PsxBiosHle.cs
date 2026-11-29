@@ -28,12 +28,13 @@ public sealed partial class PsxBiosHle
     private uint _heapPtr = 0x80180000U, _heapEnd = 0x801F0000U;
     private string _lastLoadedExeName = string.Empty;
 
-    public PsxBiosHle(PsxCpu cpu, string dataDir, string? cardIdentity = null)
+    public PsxBiosHle(PsxCpu cpu, string dataDir, string? cardIdentity = null, string? saveDir = null)
     {
         _cpu = cpu ?? throw new ArgumentNullException(nameof(cpu));
         MemCard = new MemCardMcrStore(
             dataDir,
             cardIdentity,
+            saveDir: saveDir,
             warnLogger: msg => _cpu.Logger?.Warn("MEMCARD", msg.StartsWith("[MEMCARD] ", StringComparison.Ordinal) ? msg["[MEMCARD] ".Length..] : msg));
         EnsureKernelTables();
     }
@@ -96,6 +97,8 @@ public sealed partial class PsxBiosHle
     {
         string clean = NormalizeDiscPath(discName);
         var entry = _cpu.Disc?.FindByName(clean);
+        if (entry is null && _cpu.CdRom.TryAutoSwitchDiscForFile(clean))
+            entry = _cpu.Disc?.FindByName(clean);
         if (entry is not null)
         {
             string entryPath = Path.Combine(_cpu.GameDataDir, entry.RelativeFile.Replace('/', Path.DirectorySeparatorChar));

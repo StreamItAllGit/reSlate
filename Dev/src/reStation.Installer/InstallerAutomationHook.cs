@@ -1,5 +1,5 @@
 // @module: reStation.Installer.InstallerAutomationHook
-// @purpose: Debug/RESTATION_TEST_AUTOMATION-only WinForms naming + AutomationLoopbackServer hook for live visible Setup Wizard testing.
+// @purpose: Debug/RESTATION_TEST_AUTOMATION-only Win32 WizardControl naming + AutomationLoopbackServer hook for live visible Setup Wizard testing.
 // @depends-on: System, System.Security.Cryptography, Foundation.Automation, Foundation.Core, Foundation.Installer
 // @exports: InstallerAutomationHook
 
@@ -24,26 +24,10 @@ internal sealed class InstallerAutomationHook : IDisposable
     public string BearerToken => _server.BearerToken;
 
     /// <summary>Assigns stable automation control identifiers to interactive <see cref="InstallerWizardForm"/> controls.</summary>
-    public static void ApplyControlNames(InstallerWizardForm wizard)
-    {
-        ArgumentNullException.ThrowIfNull(wizard);
-        wizard.Name = "InstallerWizardRoot";
-        wizard.PrimaryButton.Name = "Wizard_PrimaryButton";
-        wizard.CancelButton.Name = "Wizard_CancelButton";
-        wizard.BrowseButton.Name = "Wizard_BrowseButton";
-        wizard.DetailsToggleButton.Name = "Wizard_DetailsToggle";
-        wizard.InstallDirTextBox.Name = "Wizard_InstallDir";
-        wizard.SecondaryDirTextBox.Name = "Wizard_SecondaryDir";
-        wizard.LightweightProfileRadioButton.Name = "Wizard_ProfileLightweight";
-        wizard.FullProfileRadioButton.Name = "Wizard_ProfileFull";
-        wizard.ShortcutsCheckBox.Name = "Wizard_Shortcuts";
-        wizard.LaunchAfterCheckBox.Name = "Wizard_LaunchAfter";
-        wizard.MigrateLegacyCheckBox.Name = "Wizard_MigrateLegacy";
-        wizard.StatusLabel.Name = "Wizard_StatusLabel";
-        wizard.LogTextBox.Name = "Wizard_LogTextBox";
-    }
+    public static void ApplyControlNames(InstallerWizardForm wizard) =>
+        WizardAutomationSurfaceTarget.ApplyControlNames(wizard);
 
-    /// <summary>Wires loopback HTTP automation onto <paramref name="wizard"/> on load and tears down cleanly on close.</summary>
+    /// <summary>Starts loopback HTTP automation backed by <see cref="WizardAutomationSurfaceTarget"/>.</summary>
     public static InstallerAutomationHook Attach(
         InstallerWizardForm wizard,
         int port,
@@ -61,18 +45,13 @@ internal sealed class InstallerAutomationHook : IDisposable
 
         var opts = new AutomationServerOptions(port, effectiveToken, ReStationInstallerTheme.AppId, AllowedSnapshotRoot: null);
         SandboxResolution effectiveSandbox = ctx.IsSandboxActive ? ctx.Sandbox : SandboxResolution.Inactive;
-        var server = new AutomationLoopbackServer(opts, wizard, renderProvider: null, sandbox: effectiveSandbox);
+        var surfaceTarget = new WizardAutomationSurfaceTarget(wizard);
+        var server = new AutomationLoopbackServer(opts, surfaceTarget, renderProvider: null, sandbox: effectiveSandbox);
         var hook = new InstallerAutomationHook(server);
-
-        wizard.Load += (_, _) =>
-        {
-            if (hook._disposed || server.IsListening) return;
-            server.Start();
-            hook._started.Set();
-            ctx.WriteLog("AUTOMATION", $"Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
-            Console.WriteLine($"AUTOMATION: Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
-        };
-        wizard.FormClosed += (_, _) => hook.Dispose();
+        server.Start();
+        hook._started.Set();
+        ctx.WriteLog("AUTOMATION", $"Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
+        Console.WriteLine($"AUTOMATION: Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
         return hook;
     }
 
@@ -82,6 +61,7 @@ internal sealed class InstallerAutomationHook : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Thread.Sleep(75);
         _server.Dispose();
         _started.Dispose();
     }

@@ -36,6 +36,14 @@ public static class DiscVerifierAndExtractor
         if (!File.Exists(fullInput))
             return Fail(logger, $"Disc file was not found: '{fullInput}'.");
 
+        if (string.Equals(Path.GetExtension(fullInput), ".m3u", StringComparison.OrdinalIgnoreCase))
+        {
+            MultiDiscVolumeResult vol = await MultiDiscVolumeManager
+                .IngestVolumeAsync(fullInput, dataDir, module, logger, toolsBaseDirectory, ct)
+                .ConfigureAwait(false);
+            return new DiscIngestResult(vol.Success, vol.Message, vol.ActiveManifest);
+        }
+
         string gameDataDir = DiscManifest.GetGameDataDir(dataDir);
         string discDir = AppEnvironment.AssertPathContained(Path.Combine(gameDataDir, "disc"), gameDataDir);
         var options = new MediaExtractionOptions(
@@ -97,6 +105,7 @@ public static class DiscVerifierAndExtractor
         if (checksumError is not null)
             return Fail(logger, checksumError);
 
+        CueTrackTableParser.PopulateTracks(manifest, result.CueSheetPath, result.PrimaryMediaPath, discDir);
         manifest.Save(dataDir);
         string msg = $"{result.DiagnosticMessage} ({manifest.Files.Count} ISO file(s)).";
         logger?.Info("DISC", msg);

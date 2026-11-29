@@ -1,8 +1,8 @@
 # Project Charter: reSlate
 
 **Status:** Active  
-**Last Updated:** 2026-11-28  
-**Primary Audience:** Players running legally owned SlateOne (PS1 / MIPS32 R3000A) titles through clean-room native builds, plus clean-room `.decomp` and `.recomp` module authors
+**Last Updated:** 2026-11-29  
+**Primary Audience:** Players running legally owned SlateOne (`MIPS32 R3000A`) titles through clean-room native builds, plus clean-room `.decomp` and `.recomp` module authors
 
 ---
 
@@ -12,7 +12,7 @@
 
 It exists to decouple clean-room `MIPS32 R3000A + GTE` reverse engineering from end-user gameplay—turning shareable recompilation recipes and user-supplied disc media into locally compiled native assemblies rather than acting as a generic compatibility emulator.
 
-Success means deterministic, hardware-accurate execution and aspect-faithful presentation from `v0.3.x` public beta releases through `v1.0.0` desktop gold and future multi-platform releases.
+Success means deterministic, hardware-accurate execution and aspect-faithful presentation from `v0.4.x` public beta releases through `v1.0.0` desktop gold and future multi-platform releases.
 
 ## 2. Who It Is For (and Not For)
 
@@ -27,7 +27,7 @@ Success means deterministic, hardware-accurate execution and aspect-faithful pre
 2. **Zero-Copyright Clean-Room Discipline:** Tracked repositories, `.decomp` specifications, and `.recomp` cartridges distribute zero copyrighted disc images, retail game assets, vendor BIOS dumps, or pre-built generated game assemblies. Players supply verified local media under `data\rom\`, and clean-room C output must compile with zero warnings under strict warning flags.
 3. **Hardware Cadence & Aspect Fidelity:** Guest VBlank timing and SPU audio remain locked at `60.0 Hz` (`44.1 kHz`) regardless of presentation frame rate or Fast-Forward multiplier, and display modes preserve authentic pixel proportions by default (`Native PAR` / `4:3`) without stretching `4:3` HUDs or `24-bit` FMVs into `16:9`.
 4. **Zero-Daemon Local Containment:** Both launcher and player enforce `AllowAutoStart = false` with zero background daemons or release-mode automation listeners, and validate path containment before reading or writing user directories.
-5. **Backward-Compatible Cartridge ABI:** `reStation.Contracts` and `reStation.Core` preserve their assembly names and `reStation.*` namespaces alongside bidirectional `reSlate` / `reStation` alias matching so `0.1.x`–`0.3.x` cartridges keep running across updates.
+5. **Backward-Compatible Cartridge ABI:** `reStation.Contracts` and `reStation.Core` preserve their assembly names and `reStation.*` namespaces alongside bidirectional `reSlate` / `reStation` alias matching so `0.1.x`–`0.4.x` cartridges keep running across updates.
 
 ## 4. Hard Boundaries & Non-Goals
 
@@ -70,7 +70,7 @@ Think of **reSlate** as a clean-room hardware bench paired with a local ahead-of
 
 - **Pre-1.0 Transparency:** Until `v1.0.0`, all `0.x` releases ship as public betas with visible version indicators in the main interface and settings drawer so bug reports map cleanly to exact builds.
 - **Symmetric Gold Confirmation:** Major releases—starting with `v1.0.0` Desktop Gold—require verified parity and human playtest sign-off across at least two real downstream recompilation titles rather than synthetic unit tests alone.
-- **Scoped Maintenance:** Targeted `0.3.x` maintenance releases resolve user-facing friction, performance hot spots, and public documentation drift without breaking `0.1.x`–`0.3.x` cartridge compatibility.
+- **Scoped Maintenance:** Targeted `0.4.x` maintenance releases resolve user-facing friction, performance hot spots, and public documentation drift without breaking `0.1.x`–`0.4.x` cartridge compatibility.
 
 ## 8. Amendment Policy
 

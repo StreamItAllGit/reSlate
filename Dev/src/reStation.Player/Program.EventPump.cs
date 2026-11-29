@@ -85,7 +85,8 @@ internal static unsafe partial class Program
         else if (type == Sdl3Native.EventKeyDown)
         {
             if (Sdl3Native.EventKeyRepeat(ev) != 0) return;
-            HandleKeyDownScancode(Sdl3Native.EventScancode(ev), video, host, drawer, overlay, settings, env, st);
+            bool altHeld = (Sdl3Native.EventKeyMod(ev) & Sdl3Native.KmodAlt) != 0;
+            HandleKeyDownScancode(Sdl3Native.EventScancode(ev), video, host, drawer, overlay, settings, env, st, altHeld);
         }
         else if (type == Sdl3Native.EventMouseButtonDown)
         {
@@ -109,7 +110,7 @@ internal static unsafe partial class Program
     }
 
     internal static void HandleKeyDownScancode(int sc, HostVideoSurface video, ReStationHost host,
-        SlideOverSettingsDrawer drawer, UiOverlayPresenter overlay, RecompSettings settings, AppEnvironment env, LoopState st)
+        SlideOverSettingsDrawer drawer, UiOverlayPresenter overlay, RecompSettings settings, AppEnvironment env, LoopState st, bool altHeld = false)
     {
         if (drawer.IsOpen && drawer.TryHandleKeyCapture(sc, settings, env.ConfigFilePath)) { overlay.MarkDirty(); st.UiDirty = true; return; }
         if (drawer.IsOpen && drawer.ActiveTab == 2 && !drawer.KeybindsTab.IsListening)
@@ -163,6 +164,20 @@ internal static unsafe partial class Program
         }
         else if (sc == Sdl3Native.ScF7) host.RequestCutsceneSkip();
         else if (sc == Sdl3Native.ScF9) host.RequestQuickLoad(0);
+        else if (sc == Sdl3Native.ScF11 || (sc == Sdl3Native.ScRet && altHeld))
+        {
+            settings.IsFullscreen = !settings.IsFullscreen;
+            video.SetFullscreen(settings.IsFullscreen);
+            settings.Save(env.ConfigFilePath);
+            overlay.MarkDirty(); st.UiDirty = true;
+        }
+        else if (sc == Sdl3Native.ScF12)
+        {
+            string shotDir = Path.Combine(env.DataDirectory, "screenshots");
+            Directory.CreateDirectory(shotDir);
+            st.PendingManualScreenshotPath = Path.Combine(shotDir, $"reslate_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.png");
+            overlay.MarkDirty(); st.UiDirty = true;
+        }
         else if (!drawer.IsOpen && (uint)sc < (uint)st.LatchedKeys.Length) st.LatchedKeys[sc] = 1;
     }
 

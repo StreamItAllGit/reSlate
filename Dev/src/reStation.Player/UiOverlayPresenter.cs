@@ -61,6 +61,16 @@ internal sealed class UiOverlayPresenter
             ? "[ORIG] "
             : settings.TargetFps == 0 ? "[MAX] " : "[ENH] ";
 
+    internal static string FormatDiscInfo(Core.DiscIngestion.DiscManifest? discManifest, int activeDiscIndex, int discCount)
+    {
+        if (discManifest is null) return "No disc attached";
+        int effectiveCount = Math.Max(1, Math.Max(discCount, discManifest.DiscCount));
+        int effectiveIdx = Math.Clamp(Math.Max(0, activeDiscIndex), 0, effectiveCount - 1);
+        return effectiveCount > 1
+            ? $"{discManifest.SerialNumber} | Disc {effectiveIdx + 1}/{effectiveCount} ({discManifest.Files.Count} files)"
+            : $"{discManifest.SerialNumber} ({discManifest.Files.Count} files)";
+    }
+
     internal static string FormatHudText(RecompSettings settings, PsxTelemetrySnapshot telemetry)
     {
         string ffBadge = settings.IsFastForwardEnabled ? $"[FF {PsxDrawerDescriptorProvider.NormalizeFastForwardMultiplier(settings.FastForwardMultiplier):0.#}x] " : string.Empty;

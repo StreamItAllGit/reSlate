@@ -1,10 +1,9 @@
 // @module: reStation.Tests.InstallerWizardAutoSortTests
 // @purpose: Verifies Setup Wizard live folder auto-sorting into engines\reSlate\v<Ver> / <parent>\reEngine and suite resolution.
-// @depends-on: System, System.IO, System.Reflection, System.Threading, System.Windows.Forms, Foundation.Core, Foundation.Installer, reStation.Installer, Xunit
+// @depends-on: System, System.IO, System.Reflection, System.Threading, Foundation.Core, Foundation.Installer, reStation.Installer, Xunit
 // @exports: InstallerWizardAutoSortTests
 
 using System.Reflection;
-using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
 using reStation.Installer;
@@ -124,8 +123,8 @@ public sealed class InstallerWizardAutoSortTests : IDisposable
 
                 ReStationWizardPathNormalizer.WireWizardAutoSortHandlers(wizard);
                 wizard.SecondaryDirTextBox.Text = genericMisc;
-                typeof(Control).GetMethod("OnLeave", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(wizard.SecondaryDirTextBox, [EventArgs.Empty]);
+                typeof(WizardButton).GetMethod("RaiseClick", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(wizard.PrimaryButton, null);
 
                 actualSecondary = wizard.SecondaryDirTextBox.Text;
                 actualInstall = wizard.InstallDirTextBox.Text;

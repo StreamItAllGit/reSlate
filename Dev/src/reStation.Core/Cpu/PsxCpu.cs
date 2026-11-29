@@ -51,7 +51,7 @@ public sealed partial class PsxCpu : IReStationCpuEx, IDisposable
 
     public Tier3ExecutionCoordinator Tier3Coordinator { get; }
 
-    public PsxCpu(RecompSettings settings, string dataDirectory, IPsxRenderBackend renderBackend, ReStationLogger? logger = null)
+    public PsxCpu(RecompSettings settings, string dataDirectory, IPsxRenderBackend renderBackend, ReStationLogger? logger = null, string? saveDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
@@ -59,6 +59,7 @@ public sealed partial class PsxCpu : IReStationCpuEx, IDisposable
         Settings = settings;
         Logger = logger;
         DataDirectory = Path.GetFullPath(dataDirectory);
+        SaveDirectory = MemCardMcrStore.ResolveSaveBaseDir(DataDirectory, saveDirectory);
         GameDataDir = DiscManifest.GetGameDataDir(DataDirectory);
         Pgxp = new PgxpTracker { IsEnabled = settings.IsPgxpEnabled };
         Bus = new PsxMemoryBus(this) { IsSubTickRenderGuard = () => InSubTickRender };
@@ -73,7 +74,7 @@ public sealed partial class PsxCpu : IReStationCpuEx, IDisposable
         CdRom = new PsxCdRom(this);
         TimersAndDma = new PsxTimersAndDma(this);
         Joypad = new PsxJoypadPort(this);
-        Bios = new PsxBiosHle(this, DataDirectory);
+        Bios = new PsxBiosHle(this, DataDirectory, saveDir: SaveDirectory);
         _readWordDelegate = Read32;
         Tier3Coordinator = new Tier3ExecutionCoordinator(
             new RamPageEpochTable(),
@@ -111,7 +112,8 @@ public sealed partial class PsxCpu : IReStationCpuEx, IDisposable
     public RecompSettings Settings { get; }
     public ReStationLogger? Logger { get; }
     public string DataDirectory { get; }
-    public string GameDataDir { get; }
+    public string SaveDirectory { get; }
+    public string GameDataDir { get; private set; }
     public PgxpTracker Pgxp { get; }
     public PsxMemoryBus Bus { get; }
     public PsxGte Gte { get; }
@@ -140,7 +142,28 @@ public sealed partial class PsxCpu : IReStationCpuEx, IDisposable
         Disc = manifest ?? throw new ArgumentNullException(nameof(manifest));
         if (!string.IsNullOrWhiteSpace(manifest.ModuleId) || !string.IsNullOrWhiteSpace(manifest.SerialNumber))
             Bios.SetCardIdentity(manifest.ModuleId, manifest.SerialNumber);
+        MultiDiscVolumeManifest? vol = MultiDiscVolumeManifest.TryLoad(DataDirectory);
+        if (vol is not null && vol.Discs.Count > 0)
+        {
+            CdRom.SetMultiDiscVolume(vol, DataDirectory);
+            if (MultiDiscVolumeManager.TryResolveDiscManifest(vol, DataDirectory, Math.Max(0, vol.ActiveDiscIndex), out DiscManifest? resolved, out string discGameDataDir) &&
+                resolved is not null)
+            {
+                Disc = resolved;
+                GameDataDir = discGameDataDir;
+                CdRom.SetManifest(resolved, discGameDataDir);
+                return;
+            }
+        }
         CdRom.SetManifest(manifest, GameDataDir);
+    }
+
+    internal void ApplySwitchedDisc(DiscManifest manifest, string discGameDataDir)
+    {
+        Disc = manifest ?? throw new ArgumentNullException(nameof(manifest));
+        if (!string.IsNullOrWhiteSpace(discGameDataDir)) GameDataDir = discGameDataDir;
+        if (!string.IsNullOrWhiteSpace(manifest.ModuleId) || !string.IsNullOrWhiteSpace(manifest.SerialNumber))
+            Bios.SetCardIdentity(manifest.ModuleId, manifest.SerialNumber);
     }
 
     public void RegisterModule(IRecompModule module)

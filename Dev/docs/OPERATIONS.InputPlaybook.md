@@ -1,6 +1,6 @@
 # reSlate — Stage 2 E2E Input & Storyboard Playbook
 
-- **Synced Version:** `0.3.3` (`2026-11-28`)
+- **Synced Version:** `0.4.0` (`2026-11-29`)
 - **Orchestrator:** [`Dev/scripts/run_stage2_sandbox_e2e.ps1`](../scripts/run_stage2_sandbox_e2e.ps1)
 - **Helpers:** [`Dev/scripts/stage2_e2e_helpers.ps1`](../scripts/stage2_e2e_helpers.ps1)
 - **Virtual Desktop Stream:** `exebox-stream` (`http://127.0.0.1:5005`) — attach once per launch on isolated `WinSta0\exebox-*` desktops; never launch `Test Viewer.lnk` inside `exebox`.
@@ -8,7 +8,7 @@
 ## Consolidated 3-Launch Grand Tour Storyboard
 
 ### Launch 1 — Setup Wizard GUI (`Invoke-WizardGuiSandboxStep`)
-- **Entry:** `reSlate-Setup-v0.3.3-win-x64.exe` (`ReStationTestAutomation=true`) in 4-drive sandbox (`O:\Programs\reEngine\engines\reSlate\v0.3.3`, `--no-launch`, `--automation-port`, `--automation-token`).
+- **Entry:** `reSlate-Setup-v0.4.0-win-x64.exe` (`ReStationTestAutomation=true`) in 4-drive sandbox (`O:\Programs\reEngine\engines\reSlate\v0.4.0`, `--no-launch`, `--automation-port`, `--automation-token`).
 - **Beat Timing & Controls:**
   1. Wait for `Wizard_PrimaryButton`, settle `650 ms`.
   2. Click `Wizard_ProfileFull` -> hold `650 ms` -> click `Wizard_ProfileLightweight` -> hold `650 ms`.

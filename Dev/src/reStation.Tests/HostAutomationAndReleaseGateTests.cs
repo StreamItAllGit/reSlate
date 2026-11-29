@@ -613,7 +613,6 @@ public sealed class HostAutomationAndReleaseGateTests : IDisposable
             initialSecondaryDir: Path.Combine(_tempRoot, "reEngine"), secondaryFlagName: "--reengine-dir");
         using var hook = reStation.Installer.InstallerAutomationHook.Attach(wizard, 0, "wiz-loop-tok", ctx);
 
-        Assert.Equal("InstallerWizardRoot", wizard.Name);
         Assert.Equal("Wizard_PrimaryButton", wizard.PrimaryButton.Name);
         Assert.Equal("Wizard_DetailsToggle", wizard.DetailsToggleButton.Name);
         Assert.Equal("Wizard_ProfileLightweight", wizard.LightweightProfileRadioButton.Name);

@@ -10,7 +10,7 @@ namespace reStation.Launcher;
 
 internal static class LauncherArgsHelper
 {
-    internal const string DefaultVersion = "0.3.3";
+    internal const string DefaultVersion = "0.4.0";
     internal const string CanonicalEngineFolder = "v" + DefaultVersion;
     internal const string PrimaryEngineId = "reSlate";
     internal const string LegacyEngineId = "reStation";
@@ -20,12 +20,13 @@ internal static class LauncherArgsHelper
     internal static readonly string[] SyncWaitFlags =
     {
         "--wait", "--verify", "--jit-bringup", "--tray-only", "--dry-run", "--doctor",
+        "--frames", "--dump-screenshot", "--dump-audio",
         "--version", "-v", "--help", "-h", "/?", "help"
     };
 
     internal static readonly HashSet<string> PathValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {
-        "--module", "--disc", "--preload-media", "--dump-screenshot", "--data-dir",
+        "--module", "--disc", "--open", "--rom", "--preload-media", "--dump-screenshot", "--data-dir",
         "--config", "--log-dir", "--profile", "--reengine-dir", "--suite-dir",
         "--save-dir", "--fixture", "--dump-audio"
     };
@@ -34,7 +35,8 @@ internal static class LauncherArgsHelper
     {
         "--backend", "--require-backend", "--scale", "--fps-mode", "--target-fps",
         "--frames", "--execution-tier", "--port", "--automation-port", "--automation-token",
-        "--vsync", "--aspect-mode", "--hd-packs", "--fast-forward"
+        "--vsync", "--aspect-mode", "--overscan", "--audio-driver", "--rumble",
+        "--cdda-volume", "--pad1-type", "--pad2-type", "--hd-packs", "--fast-forward"
     };
 
     internal static bool RequiresSyncWait(string[]? args)
@@ -93,6 +95,12 @@ internal static class LauncherArgsHelper
             {
                 resolved[i + 1] = args[i + 1] ?? string.Empty;
                 i++;
+            }
+            else if (!trimmed.StartsWith('-') && !trimmed.StartsWith('/') &&
+                     !string.Equals(trimmed, "help", StringComparison.OrdinalIgnoreCase))
+            {
+                string unquoted = trimmed.Trim('"');
+                if (unquoted.Length > 0) resolved[i] = Path.GetFullPath(unquoted, baseDir);
             }
         }
         return resolved;
@@ -204,8 +212,10 @@ internal static class LauncherArgsHelper
     private static bool ConsumesNextToken(string key, int index, string[] args)
     {
         if (index + 1 >= args.Length) return false;
-        if (!IsOptionalBoolValueFlag(key)) return true;
         string next = (args[index + 1] ?? string.Empty).Trim();
+        if (string.Equals(key, "--require-backend", StringComparison.OrdinalIgnoreCase))
+            return next.Length > 0 && !next.StartsWith('-');
+        if (!IsOptionalBoolValueFlag(key)) return true;
         return next.Equals("on", StringComparison.OrdinalIgnoreCase) ||
                next.Equals("off", StringComparison.OrdinalIgnoreCase) ||
                next.Equals("true", StringComparison.OrdinalIgnoreCase) ||
@@ -217,7 +227,8 @@ internal static class LauncherArgsHelper
     private static bool IsOptionalBoolValueFlag(string key) =>
         string.Equals(key, "--vsync", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(key, "--hd-packs", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(key, "--fast-forward", StringComparison.OrdinalIgnoreCase);
+        string.Equals(key, "--fast-forward", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(key, "--rumble", StringComparison.OrdinalIgnoreCase);
 
     internal static JobObjectGuard? AttachJobGuard(Process? proc)
     {

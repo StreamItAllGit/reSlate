@@ -4,6 +4,211 @@
         <name>reEngine.Host</name>
     </assembly>
     <members>
+        <member name="T:reEngine.Host.Audio.HostAudioDspPipeline">
+            <summary>
+            Deterministic audio DSP pipeline applying mixer gains, smooth focus-loss ramps, mid-side width,
+            2nd-order Butterworth LP/HP filters, fast-forward clamping, and stereo resampling.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.SampleRate">
+            <summary>Gets the configured output sample rate in Hz.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.Channels">
+            <summary>Gets the configured channel count (<c>1</c> or <c>2</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.Settings">
+            <summary>Gets the active normalized mixer settings.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.IsWindowFocused">
+            <summary>Gets whether the host window currently has focus.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.IsFastForwardEnabled">
+            <summary>Gets whether fast-forward mode is active.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.FastForwardMultiplier">
+            <summary>Gets the active fast-forward speed multiplier.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostAudioDspPipeline.CurrentFocusGain">
+            <summary>Gets the instantaneous focus-ramp gain (<c>0.0..1.0</c>) for diagnostics and testing.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.#ctor(System.Int32,System.Int32,reEngine.Host.Contracts.HostAudioMixerSettings)">
+            <summary>Initializes a new <see cref="T:reEngine.Host.Audio.HostAudioDspPipeline"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.ApplySettings(reEngine.Host.Contracts.HostAudioMixerSettings)">
+            <summary>Applies normalized mixer and filter settings without clearing running biquad state unnecessarily.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.SetFocusAndFastForward(System.Boolean,System.Boolean,System.Double)">
+            <summary>Updates window focus and fast-forward state for the 5 ms anti-pop focus ramp and FF clamping.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.ResetFilterState">
+            <summary>Resets biquad delay lines and restores the focus-loss ramp to its steady target.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.MixCategories(System.ReadOnlySpan{System.Int16},System.ReadOnlySpan{System.Int16},System.ReadOnlySpan{System.Int16},System.Span{System.Int16})">
+            <summary>Mixes BGM, SFX, and Voice interleaved buffers using <see cref="P:reEngine.Host.Audio.HostAudioDspPipeline.Settings"/> category gains.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.ProcessInterleaved(System.Span{System.Int16})">
+            <summary>Processes interleaved 16-bit PCM samples in place through the full DSP chain.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.ProcessInterleaved(System.ReadOnlySpan{System.Int16},System.Span{System.Int16})">
+            <summary>Processes interleaved 16-bit PCM samples from <paramref name="sourcePcm"/> into <paramref name="destinationPcm"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.ResampleInterleavedStereo(System.ReadOnlySpan{System.Int16},System.Int32,System.Int32,System.Span{System.Int16})">
+            <summary>Resamples interleaved stereo PCM using configured <see cref="T:reEngine.Host.Contracts.HostAudioResamplingMode"/> (<c>Linear</c> vs 4-tap Catmull-Rom).</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostAudioDspPipeline.ResampleInterleavedStereo(System.ReadOnlySpan{System.Int16},System.Double,System.Span{System.Int16})">
+            <summary>Resamples interleaved stereo PCM at an explicit step ratio using Linear or 4-tap Catmull-Rom interpolation.</summary>
+        </member>
+        <member name="T:reEngine.Host.Audio.HostBiquadKind">
+            <summary>Filter topology implemented by <see cref="T:reEngine.Host.Audio.HostBiquadFilter"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Audio.HostBiquadFilter">
+            <summary>
+            Stereo 2nd-order Butterworth biquad filter (<c>Q = 1 / Sqrt(2)</c>) using Transposed Direct Form II with denormal guards.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostBiquadFilter.Kind">
+            <summary>Gets the active filter topology.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostBiquadFilter.CutoffHz">
+            <summary>Gets the configured cutoff frequency in Hz (<c>0</c> = bypassed).</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostBiquadFilter.SampleRate">
+            <summary>Gets the configured audio sample rate in Hz.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostBiquadFilter.IsEnabled">
+            <summary>Gets whether the filter is currently enabled (<see cref="P:reEngine.Host.Audio.HostBiquadFilter.CutoffHz"/> &gt; 0).</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostBiquadFilter.#ctor(reEngine.Host.Audio.HostBiquadKind,System.Double,System.Int32)">
+            <summary>Initializes a new stereo Butterworth biquad filter.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostBiquadFilter.Configure(reEngine.Host.Audio.HostBiquadKind,System.Double,System.Int32)">
+            <summary>Recomputes RBJ 2nd-order Butterworth coefficients for the given cutoff and sample rate.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostBiquadFilter.Reset">
+            <summary>Clears filter delay state across both channels.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostBiquadFilter.ProcessStereo(System.Double@,System.Double@)">
+            <summary>Processes a single stereo sample pair in place.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostBiquadFilter.ProcessInterleaved(System.Span{System.Int16})">
+            <summary>Processes an interleaved 16-bit stereo PCM buffer in place.</summary>
+        </member>
+        <member name="T:reEngine.Host.Audio.HostSoundTestService">
+            <summary>
+            Clean-room Sound Test jukebox supporting child <see cref="T:reEngine.Host.Contracts.IHostSoundTestProvider"/> adapters and built-in synthetic stereo tracks.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostSoundTestService.IsPlaying">
+            <summary>Gets whether Sound Test audition playback is currently active.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostSoundTestService.SelectedIndex">
+            <summary>Gets the zero-based index of the selected track.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostSoundTestService.IsUsingExternalProvider">
+            <summary>Gets whether an external platform engine provider is attached.</summary>
+        </member>
+        <member name="P:reEngine.Host.Audio.HostSoundTestService.CurrentTrack">
+            <summary>Gets the currently selected Sound Test track descriptor.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.#ctor(reEngine.Host.Contracts.IHostSoundTestProvider,System.Int32)">
+            <summary>Initializes a new <see cref="T:reEngine.Host.Audio.HostSoundTestService"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.GetTracks">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.PlayTrack(System.String)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.Stop">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.TogglePlayStop">
+            <summary>Toggles Sound Test playback on the currently selected track.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.NextTrack">
+            <summary>Advances to the next track (wrapping cleanly) and switches audition playback if currently playing.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.PrevTrack">
+            <summary>Moves to the previous track (wrapping cleanly) and switches audition playback if currently playing.</summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.HostSoundTestService.RenderInterleavedStereo(System.Span{System.Int16})">
+            <summary>Synthesizes interleaved 16-bit stereo PCM for the active clean-room audition track into <paramref name="dst"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Audio.Sdl3AudioDeviceNative">
+            <summary>
+            Enumerates SDL3 audio playback endpoints and resolves device identifiers without modifying <see cref="T:reEngine.Host.Core.Sdl3Native"/>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Audio.Sdl3AudioDeviceNative.EnumeratePlaybackDevices">
+            <summary>
+            Enumerates active OS audio playback devices via SDL3 and releases native array memory via <c>SDL_free</c>.
+            </summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostControlMode">
+            <summary>Primary PC/console camera and movement mode (Standard 18: <c>controlMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostControlModeCodec">
+            <summary>Converts and formats <see cref="T:reEngine.Host.Contracts.HostControlMode"/> values per Standard 18.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostMenuControllerChord">
+            <summary>Customizable controller chord opening the overlay menu (Standard 18: <c>menuControllerChord</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostMenuControllerChordCodec">
+            <summary>Converts, cycles, and evaluates <see cref="T:reEngine.Host.Contracts.HostMenuControllerChord"/> values.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostActionBindingIds">
+            <summary>Canonical Standard 18 action keys stored inside <c>hostActionBindings</c>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.IHostActionBindingSet">
+            <summary>
+            Cross-slice contract for rebindable host recomp actions (<c>hostActionBindings</c>).
+            </summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostFastForwardAudioMode">
+            <summary>Fast-forward audio clamping policy (Standard 18: <c>fastForwardAudioMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostFastForwardAudioModeCodec">
+            <summary>Normalizes and cycles <see cref="T:reEngine.Host.Contracts.HostFastForwardAudioMode"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAudioResamplingMode">
+            <summary>Host audio stream resampling quality (Standard 18: <c>audioResamplingMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAudioResamplingModeCodec">
+            <summary>Normalizes and toggles <see cref="T:reEngine.Host.Contracts.HostAudioResamplingMode"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAudioFilterPreset">
+            <summary>One-click 2nd-order Butterworth audio filter presets in the Audio tab.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAudioFilterPresetCodec">
+            <summary>Maps biquad LP/HP presets to cutoff frequencies in Hz.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAudioDeviceInfo">
+            <summary>Enumerated SDL3 audio playback output device metadata.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostAudioDeviceInfo.#ctor(System.UInt32,System.String,System.Boolean)">
+            <summary>Enumerated SDL3 audio playback output device metadata.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAudioMixerSettings">
+            <summary>Immutable snapshot of active audio DSP and mixer settings.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostSoundTestTrack">
+            <summary>Descriptor for a selectable Sound Test / BGM audition track.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostSoundTestTrack.#ctor(System.String,System.String,System.String,System.Int32)">
+            <summary>Descriptor for a selectable Sound Test / BGM audition track.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.IHostSoundTestProvider">
+            <summary>Clean-room Sound Test audition provider exposed by child platform engines or host demo.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostExecutionResilienceOptions">
+            <summary>Runtime execution resilience and crash-recovery configuration for <c>HostSessionRunner</c>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostScreenshotResult">
+            <summary>Result returned by <c>HostScreenshotService</c> on <c>F12</c> capture.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostScreenshotResult.#ctor(System.Boolean,System.String,reEngine.Host.Contracts.HostScreenshotCaptureMode,System.Int32,System.Int32,System.String)">
+            <summary>Result returned by <c>HostScreenshotService</c> on <c>F12</c> capture.</summary>
+        </member>
         <member name="T:reEngine.Host.Contracts.HostGamepadButtons">
             <summary>
             Platform-neutral controller button bitmask populated per frame.
@@ -16,7 +221,7 @@
         </member>
         <member name="T:reEngine.Host.Contracts.HostDrawerTabId">
             <summary>
-            Canonical host overlay tabs exposed in the <c>F1</c> slide-over settings drawer.
+            Canonical host overlay tabs exposed in the <c>F1</c> slide-over drawer and 10-rail menu.
             </summary>
         </member>
         <member name="T:reEngine.Host.Contracts.HostInputFrame">
@@ -94,6 +299,91 @@
             Thread-safe automation bridge target driven at the SDL frame boundary under Debug/Test builds.
             </summary>
         </member>
+        <member name="T:reEngine.Host.Contracts.HostDialogFileFilter">
+            <summary>File extension filter descriptor for native open/save file dialogs.</summary>
+            <param name="Description">Human-readable filter description (e.g., <c>reEngine Packages</c>).</param>
+            <param name="Pattern">Semicolon-delimited glob pattern (e.g., <c>*.recomp;*.recomp.json</c>).</param>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostDialogFileFilter.#ctor(System.String,System.String)">
+            <summary>File extension filter descriptor for native open/save file dialogs.</summary>
+            <param name="Description">Human-readable filter description (e.g., <c>reEngine Packages</c>).</param>
+            <param name="Pattern">Semicolon-delimited glob pattern (e.g., <c>*.recomp;*.recomp.json</c>).</param>
+        </member>
+        <member name="P:reEngine.Host.Contracts.HostDialogFileFilter.Description">
+            <summary>Human-readable filter description (e.g., <c>reEngine Packages</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Contracts.HostDialogFileFilter.Pattern">
+            <summary>Semicolon-delimited glob pattern (e.g., <c>*.recomp;*.recomp.json</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.IHostDialogService">
+            <summary>
+            Provides native modal file/folder pickers and prompts without taking any dependency on <c>System.Windows.Forms</c>.
+            Honors <c>FOUNDATION_SUPPRESS_MODALS=1</c> fail-closed for automated headless/sandbox runs.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.IHostDialogService.ShowOpenFileDialog(System.String,System.Collections.Generic.IReadOnlyList{reEngine.Host.Contracts.HostDialogFileFilter},System.String,System.IntPtr)">
+            <summary>Opens a native file selection dialog and returns the selected full path, or <see langword="null"/> if cancelled or suppressed.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.IHostDialogService.ShowSelectFolderDialog(System.String,System.String,System.IntPtr)">
+            <summary>Opens a native folder selection dialog and returns the selected directory path, or <see langword="null"/> if cancelled or suppressed.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.IHostDialogService.ConfirmYesNo(System.String,System.String,System.IntPtr)">
+            <summary>Displays a Yes/No confirmation prompt and returns <see langword="true"/> if the user confirmed Yes.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.IHostDialogService.ShowInfo(System.String,System.String,System.IntPtr)">
+            <summary>Displays an informational modal prompt when interactive modals are not suppressed.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostDisplayMode">
+            <summary>Host windowing mode (Standard 18: <c>displayMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostDisplayModeCodec">
+            <summary>Normalizes and cycles <see cref="T:reEngine.Host.Contracts.HostDisplayMode"/> values.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostHudAnchorMode">
+            <summary>Widescreen HUD alignment policy (Standard 18: <c>hudAnchorMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostHudAnchorModeCodec">
+            <summary>Normalizes and cycles <see cref="T:reEngine.Host.Contracts.HostHudAnchorMode"/> values.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostVideoFilterMode">
+            <summary>All 8 live presentation filter presets (Standard 18: <c>videoFilterMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostVideoFilterModeCodec">
+            <summary>Normalizes, aliases (<c>crt-aperture -&gt; crtLite</c>), and cycles <see cref="T:reEngine.Host.Contracts.HostVideoFilterMode"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostScreenshotCaptureMode">
+            <summary>F12 screenshot capture source (Standard 18: <c>screenshotCaptureMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostScreenshotCaptureModeCodec">
+            <summary>Normalizes and toggles <see cref="T:reEngine.Host.Contracts.HostScreenshotCaptureMode"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostMonitorInfo">
+            <summary>Enumerated OS monitor metadata returned by SDL3 display enumeration.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostMonitorInfo.#ctor(System.Int32,System.UInt32,System.String,System.Int32,System.Int32,System.Int32,System.Int32,System.Single,System.Boolean)">
+            <summary>Enumerated OS monitor metadata returned by SDL3 display enumeration.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostFrameRateMode">
+            <summary>Frame-rate cadence policy (Standard 18: <c>frameRateMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostFrameRateModeCodec">
+            <summary>Normalizes and formats <see cref="T:reEngine.Host.Contracts.HostFrameRateMode"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostAotCompileState">
+            <summary>Progress snapshot rendered on the responsive AOT compile overlay.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostAotCompileState.#ctor(System.Boolean,System.String,System.Double,System.String)">
+            <summary>Progress snapshot rendered on the responsive AOT compile overlay.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostVideoPresentationState">
+            <summary>Snapshot of active video presentation, VRR pacing, filter, color, and screenshot state.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostColorblindMode">
+            <summary>Accessibility colorblind simulation compensation preset (Standard 18: <c>colorblindMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostColorblindModeCodec">
+            <summary>Normalizes, formats, and cycles <see cref="T:reEngine.Host.Contracts.HostColorblindMode"/> values.</summary>
+        </member>
         <member name="T:reEngine.Host.Contracts.HostBackendCapability">
             <summary>
             Runtime hardware/driver availability probe result for a clean-room render backend.
@@ -139,6 +429,12 @@
             <summary>
             Flushes pending GPU work on the context owner thread before QuickSave capture or presenter switch teardown.
             </summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.IHostGraphicsContext.SetVSyncEnabled(System.Boolean)">
+            <summary>Updates swapchain vertical sync behavior when supported by the native backend.</summary>
+        </member>
+        <member name="P:reEngine.Host.Contracts.IHostGraphicsContext.LastPresentedDestRect">
+            <summary>Gets the most recent viewport destination rectangle presented to the window surface.</summary>
         </member>
         <member name="T:reEngine.Host.Contracts.IHostSurfacePresenter">
             <summary>
@@ -240,6 +536,57 @@
             Platform-neutral non-KB/M input provider (SDL3 Xbox/HID gamepads, touch overlays, Android/iOS/macOS controllers).
             </summary>
         </member>
+        <member name="T:reEngine.Host.Contracts.HostStickCurveKind">
+            <summary>Analog stick response curve preset (Standard 18: <c>stickResponseCurve</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostStickCurveCodec">
+            <summary>Normalizes, formats, and cycles <see cref="T:reEngine.Host.Contracts.HostStickCurveKind"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostGyroAimMode">
+            <summary>3D IMU gyro aim activation policy (Standard 18: <c>gyroAimMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostGyroAimModeCodec">
+            <summary>Normalizes, formats, and cycles <see cref="T:reEngine.Host.Contracts.HostGyroAimMode"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostHoldToggleAction">
+            <summary>Standard R07 hold-vs-toggle modifier action slots.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostHoldToggleActionCodec">
+            <summary>Canonical string codecs for <see cref="T:reEngine.Host.Contracts.HostHoldToggleAction"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostGyroSample">
+            <summary>Raw 3-axis IMU gyro velocity sample in rad/s.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostGyroSample.#ctor(System.Single,System.Single,System.Single,System.Boolean)">
+            <summary>Raw 3-axis IMU gyro velocity sample in rad/s.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostInputTuningProfile">
+            <summary>Standard 18 / R07 per-profile analog, hold/toggle, turbo, and gyro tuning configuration.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostInputTuningProfile.Normalize">
+            <summary>Returns a copy clamped to canonical Standard 18 ranges with normalized canonical identifiers.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostPromptGlyphFamily">
+            <summary>Active resolved hardware device family rendered by prompt glyphs.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostPromptGlyphMode">
+            <summary>Player preference controlling dynamic vs fixed button prompts (Standard 18: <c>promptGlyphMode</c>).</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostGlyphShapeKind">
+            <summary>Visual shape category used for crisp clean-room geometric button badges.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostPromptBadge">
+            <summary>Resolved clean-room button/key glyph metadata returned by <see cref="T:reEngine.Host.Contracts.IHostPromptGlyphProvider"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Contracts.HostPromptBadge.#ctor(reEngine.Host.Contracts.HostPromptGlyphFamily,System.String,System.String,System.String,reEngine.Host.Contracts.HostGlyphShapeKind,Foundation.Core.RgbaColor)">
+            <summary>Resolved clean-room button/key glyph metadata returned by <see cref="T:reEngine.Host.Contracts.IHostPromptGlyphProvider"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.HostPromptGlyphModeCodec">
+            <summary>Normalizes, formats, and cycles <see cref="T:reEngine.Host.Contracts.HostPromptGlyphMode"/> values per Standard 18 &amp; R07.</summary>
+        </member>
+        <member name="T:reEngine.Host.Contracts.IHostPromptGlyphProvider">
+            <summary>Clean-room dynamic device-matching button/key prompt provider consumed by overlays and game HUD hooks.</summary>
+        </member>
         <member name="T:reEngine.Host.Contracts.HostAspectRatioMode">
             <summary>
             Canonical host presentation aspect ratio modes (Standard 18: <c>aspectRatioMode</c>).
@@ -295,6 +642,115 @@
             Probes OS and hardware driver readiness for all <see cref="T:reEngine.Host.Contracts.HostRenderBackendKind"/> renderers.
             </summary>
         </member>
+        <member name="M:reEngine.Host.Core.HostBackendProbe.TryParseBackendKind(System.String,reEngine.Host.Contracts.HostRenderBackendKind@)">
+            <summary>Attempts to parse a canonical or alias backend identifier into <see cref="T:reEngine.Host.Contracts.HostRenderBackendKind"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Core.HostDialogService">
+            <summary>
+            Default pure-Win32 <see cref="T:reEngine.Host.Contracts.IHostDialogService"/> implementation honoring <c>FOUNDATION_SUPPRESS_MODALS=1</c>.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostDialogService.Instance">
+            <summary>Singleton native dialog service instance.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostDialogService.AreModalsSuppressed">
+            <summary>Returns <see langword="true"/> when <c>FOUNDATION_SUPPRESS_MODALS</c> suppresses native dialogs.</summary>
+        </member>
+        <member name="T:reEngine.Host.Core.HostFramePacingController">
+            <summary>
+            Manages dynamic VRR frame pacing cadence and late-latch input sampling atop <see cref="T:Foundation.Core.HighResFramePacer"/>
+            without latency-heavy frame-rollback Run-Ahead.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.BaseTargetFps">
+            <summary>Gets the configured base target FPS (<c>0</c> = unlocked).</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.BackgroundFpsCap">
+            <summary>Gets the configured unfocused background FPS cap (<c>0</c> = inherit/uncapped).</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.FastForwardMultiplier">
+            <summary>Gets the clamped fast-forward multiplier (<c>2.0..4.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.IsFastForwardActive">
+            <summary>Gets whether fast-forward pacing is currently active.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.IsWindowFocused">
+            <summary>Gets whether the host window currently holds input focus.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.IsVsyncEnabled">
+            <summary>Gets whether swapchain VSync is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.EffectiveTargetFps">
+            <summary>Gets the latest effective FPS applied to <see cref="T:Foundation.Core.HighResFramePacer"/>.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostFramePacingController.CadenceResetCount">
+            <summary>Gets the number of times <see cref="M:Foundation.Core.HighResFramePacer.Reset"/> was invoked due to cadence changes.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostFramePacingController.ComputeEffectiveTargetFps(System.Double,System.Int32,System.Double,System.Boolean,System.Boolean)">
+            <summary>
+            Computes the effective frame rate target from base FPS, unfocused background cap, and clamped fast-forward multiplier.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostFramePacingController.SyncPacer(Foundation.Core.HighResFramePacer,System.Double,System.Int32,System.Double,System.Boolean,System.Boolean,System.Boolean)">
+            <summary>
+            Synchronizes <paramref name="pacer"/> with the current display/focus/fast-forward state and calls
+            <see cref="M:Foundation.Core.HighResFramePacer.Reset"/> immediately whenever the effective FPS changes.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostFramePacingController.PumpLateLatchBeforeTick(System.Func{System.Boolean},System.Action,System.Func{reEngine.Host.Contracts.HostInputFrame},reEngine.Host.Contracts.HostInputFrame@)">
+            <summary>
+            Pumps window events and input providers immediately before the frame tick for minimum-latency late-latch sampling.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostFramePacingController.WaitForNextFrame(Foundation.Core.HighResFramePacer)">
+            <summary>Waits until the next target frame deadline on <paramref name="pacer"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Core.HostNativeFileDialog">
+            <summary>
+            Opens native OS file-selection dialogs on Windows via <c>comdlg32.dll</c> without <c>System.Windows.Forms</c>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostNativeFileDialog.ShowSelectMediaDialog">
+            <summary>Opens a native Win32 file picker for BYO game media (<c>.cue/.bin/.iso/.chd/.nes/.fds/.7z/.zip</c>).</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostNativeFileDialog.ShowSelectMediaDialog(System.IntPtr,System.String)">
+            <summary>Opens a native Win32 file picker for BYO game media owned by <paramref name="ownerHwnd"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostNativeFileDialog.ShowSelectModuleDialog">
+            <summary>Opens a native Win32 file picker for <c>.recomp</c> modules.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostNativeFileDialog.ShowSelectModuleDialog(System.IntPtr,System.String)">
+            <summary>Opens a native Win32 file picker for <c>.recomp</c> modules owned by <paramref name="ownerHwnd"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Core.HostRelativeMouseController">
+            <summary>
+            Tracks and enforces deterministic OS relative mouse capture rules per <c>R08 §4.2</c>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostRelativeMouseController.#ctor(System.Action{System.Boolean})">
+            <summary>Initializes a new controller with an optional native capture callback.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostRelativeMouseController.IsCaptured">
+            <summary>Gets whether relative mouse capture is currently active.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostRelativeMouseController.TryCaptureOnViewportClick(reEngine.Host.Contracts.HostControlMode,System.Boolean,System.Boolean)">
+            <summary>
+            Attempts to capture relative mouse input upon a viewport left-click when
+            <paramref name="mode"/> is <see cref="F:reEngine.Host.Contracts.HostControlMode.ModernWasdMouse"/>, the overlay is closed, and the window is focused.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostRelativeMouseController.ReleaseOnOverlayOpen">
+            <summary>Releases relative mouse capture when an overlay drawer or media gate opens.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostRelativeMouseController.ReleaseOnFocusLoss">
+            <summary>Releases relative mouse capture when the host window loses OS focus.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostRelativeMouseController.TryReleaseOnEscape">
+            <summary>Releases relative mouse capture on <c>Escape</c>, returning <c>true</c> if capture was active and released.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostRelativeMouseController.OnControlModeChanged(reEngine.Host.Contracts.HostControlMode)">
+            <summary>Updates capture state when <c>controlMode</c> changes, releasing immediately if switching away from <see cref="F:reEngine.Host.Contracts.HostControlMode.ModernWasdMouse"/>.</summary>
+        </member>
         <member name="T:reEngine.Host.Core.HostRgbaSurfaceBackend">
             <summary>
             Thread-safe RGBA render surface composing engine pixels and <see cref="T:Foundation.Core.PixelOverlayCanvas"/> overlays.
@@ -317,6 +773,9 @@
         </member>
         <member name="P:reEngine.Host.Core.HostRgbaSurfaceBackend.ContentPixelAspectRatio">
             <summary>Gets or sets an optional explicit pixel aspect ratio override for <see cref="F:reEngine.Host.Contracts.HostAspectRatioMode.NativePar"/>.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostRgbaSurfaceBackend.IsFmvActive">
+            <summary>Gets or sets whether an FMV sequence is active, centering 4:3 FMVs cleanly inside widescreen modes.</summary>
         </member>
         <member name="P:reEngine.Host.Core.HostRgbaSurfaceBackend.LastContentDestRect">
             <summary>Gets the destination rectangle of the most recently presented content frame inside <see cref="P:reEngine.Host.Core.HostRgbaSurfaceBackend.Canvas"/>.</summary>
@@ -376,12 +835,68 @@
             <param name="rgbaBytes">Newly allocated RGBA8888 pixel buffer.</param>
             <returns><c>true</c> if a valid frame was copied; otherwise <c>false</c>.</returns>
         </member>
+        <member name="M:reEngine.Host.Core.HostRgbaSurfaceBackend.TryReadSurfaceRect(System.Int32,System.Int32,System.Int32,System.Int32,System.Span{System.Byte})">
+            <summary>Copies a top-down RGBA8888 sub-rectangle from the most recently published surface snapshot.</summary>
+        </member>
         <member name="M:reEngine.Host.Core.HostRgbaSurfaceBackend.SavePng(System.String)">
             <summary>Writes the latest snapshot as a PNG file to <paramref name="outputPath"/>.</summary>
             <param name="outputPath">Destination file path.</param>
         </member>
         <member name="M:reEngine.Host.Core.HostRgbaSurfaceBackend.Dispose">
             <summary>Releases resources owned by this surface backend.</summary>
+        </member>
+        <member name="T:reEngine.Host.Core.HostScreenshotService">
+            <summary>
+            Writes lossless RGBA PNG screenshots for <c>F12</c> captures into <c>&lt;dataDir&gt;\screenshots\&lt;moduleId&gt;\</c>
+            (or explicit dump paths) using <see cref="T:Foundation.Core.RgbaPngWriter"/>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostScreenshotService.Capture(reEngine.Host.Contracts.HostScreenshotCaptureMode,System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.String,System.String,System.String,System.String,System.String)">
+            <summary>Captures a clean native or filtered composite frame to disk and returns the capture outcome.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostScreenshotService.ResolveOutputPath(System.String,System.String,System.String,System.String,System.DateTime)">
+            <summary>
+            Resolves a collision-free <c>YYYYMMDD_HHMMSS_&lt;n&gt;.png</c> destination under
+            <c>&lt;dataDir&gt;\screenshots\&lt;moduleId&gt;\</c> (defaulting <c>moduleId</c> to <c>host-demo</c>, or using <paramref name="explicitDumpFramePath"/>).
+            </summary>
+        </member>
+        <member name="T:reEngine.Host.Core.HostSdlSurfaceWindow">
+            <summary>
+            Lightweight public SDL3 surface window wrapper used by shell-free host UIs such as the <c>reEngine</c> Manager window.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostSdlSurfaceWindow.ClientWidth">
+            <summary>Width of the open client surface in pixels.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostSdlSurfaceWindow.ClientHeight">
+            <summary>Height of the open client surface in pixels.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostSdlSurfaceWindow.IsOpen">
+            <summary>Indicates whether an SDL3 window and presenter are currently open.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostSdlSurfaceWindow.DiagnosticStatus">
+            <summary>Diagnostic status reported by the underlying SDL3 window.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostSdlSurfaceWindow.LastMouseX">
+            <summary>Last hovered pointer X coordinate in client pixels.</summary>
+        </member>
+        <member name="P:reEngine.Host.Core.HostSdlSurfaceWindow.LastMouseY">
+            <summary>Last hovered pointer Y coordinate in client pixels.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSdlSurfaceWindow.DrainMouseWheelDelta">
+            <summary>Drains mouse wheel delta accumulated during the last <see cref="M:reEngine.Host.Core.HostSdlSurfaceWindow.PollEvents(System.Action{System.Int32,System.Int32},System.Action{System.Int32,System.Int32},System.Action{System.String})"/> pass.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSdlSurfaceWindow.TryOpen(System.String,System.Int32,System.Int32,System.Boolean,reEngine.Host.Contracts.HostRenderBackendKind,System.String@)">
+            <summary>Opens a visible (or hidden) SDL3 window using the requested render backend with automatic fallback.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSdlSurfaceWindow.PollEvents(System.Action{System.Int32,System.Int32},System.Action{System.Int32,System.Int32},System.Action{System.String})">
+            <summary>Pumps pending SDL3 window/pointer/keyboard/drop events; returns <see langword="false"/> on quit.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSdlSurfaceWindow.PresentRgba(System.Int32,System.Int32,System.ReadOnlySpan{System.Byte})">
+            <summary>Presents an RGBA pixel buffer filling the client area with integer-crisp fit.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSdlSurfaceWindow.Dispose">
+            <summary>Disposes the underlying SDL3 window and presenter.</summary>
         </member>
         <member name="T:reEngine.Host.Core.HostSessionRunner">
             <summary>
@@ -421,6 +936,15 @@
             <param name="targetId">Optional explicit control identifier.</param>
             <param name="isRightClick"><c>true</c> for secondary button click; otherwise primary click.</param>
         </member>
+        <member name="M:reEngine.Host.Core.HostSessionRunner.SetAotCompileState(reEngine.Host.Contracts.HostAotCompileState)">
+            <summary>Updates the active AOT compile progress overlay safely from any background thread.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSessionRunner.SetMediaGateState(System.Boolean,System.String,System.String,System.String)">
+            <summary>Updates the Media Gate visibility, expected checksum, status, and error banner safely across threads.</summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostSessionRunner.UpdateDrawerDescriptor(reEngine.Host.Contracts.HostDrawerDescriptor)">
+            <summary>Updates the active <see cref="T:reEngine.Host.Contracts.HostDrawerDescriptor"/> safely across threads.</summary>
+        </member>
         <member name="M:reEngine.Host.Core.HostSessionRunner.EnqueueKeyPress(System.String,System.Collections.Generic.IReadOnlyList{System.String})">
             <inheritdoc />
         </member>
@@ -455,6 +979,17 @@
             <param name="contentPixelAspectRatio">Optional explicit pixel aspect ratio override used in <see cref="F:reEngine.Host.Contracts.HostAspectRatioMode.NativePar"/>.</param>
             <returns>Centered destination viewport rectangle inside <paramref name="dstWidth"/> x <paramref name="dstHeight"/>.</returns>
         </member>
+        <member name="M:reEngine.Host.Core.HostViewportGeometry.ComputeDestinationRect(System.Int32,System.Int32,System.Int32,System.Int32,reEngine.Host.Contracts.HostAspectRatioMode,System.Nullable{System.Double},System.Boolean)">
+            <summary>
+            Computes a centered letterboxed or pillarboxed destination rectangle inside <paramref name="dstWidth"/> x <paramref name="dstHeight"/>
+            honoring <paramref name="mode"/>, optional <paramref name="contentPixelAspectRatio"/>, and <paramref name="isFmvActive"/> (<c>4:3</c> FMV centering inside widescreen).
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Core.HostViewportGeometry.ComputeHudAnchorRect(reEngine.Host.Contracts.HostViewportRect,System.Int32,System.Int32,System.Int32,System.Int32,reEngine.Host.Contracts.HostHudAnchorMode,reEngine.Host.Contracts.HostOverscanCrop)">
+            <summary>
+            Computes the anchored HUD bounding rectangle for widescreen/ultrawide layouts honoring <paramref name="anchorMode"/>.
+            </summary>
+        </member>
         <member name="M:reEngine.Host.Core.HostViewportGeometry.TryMapWindowToContentNormalized(System.Int32,System.Int32,reEngine.Host.Contracts.HostViewportRect,System.Single@,System.Single@)">
             <summary>
             Maps a window-space pixel coordinate (<paramref name="winX"/>, <paramref name="winY"/>) into normalized <c>[0..1]</c>
@@ -470,6 +1005,55 @@
         <member name="T:reEngine.Host.Core.NativeAudioDriverSelector">
             <summary>
             Selects and pins the optimal native OS audio backend prior to <c>SDL_InitSubSystem(SDL_INIT_AUDIO)</c>.
+            </summary>
+        </member>
+        <member name="T:reEngine.Host.Input.HostActionBindingSet">
+            <summary>
+            Manages rebindable host recomp actions (<c>hostActionBindings</c>) cleanly separated from per-game bindings.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.#ctor">
+            <summary>Initializes the binding set with canonical Standard R08 §4.3 defaults.</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostActionBindingSet.Slots">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.ContainsAction(System.String)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.TryGetSlot(System.String,reEngine.Host.Contracts.HostMultiBindSlot@)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.TrySetSlotBindingUnique(System.String,System.Int32,System.Int32,System.String@)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.TrySetSlotBindingUnique(System.String,System.Int32,System.Int32,reEngine.Host.Input.HostMultiBindRegistry,System.String@)">
+            <summary>
+            Assigns a binding code to <paramref name="actionId"/> column (<c>0..2</c> KB/M, <c>3</c> Gamepad)
+            only if it does not collide within <c>hostActionBindings</c> or <paramref name="gameRegistry"/>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.ClearSlotBinding(System.String,System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.ResetToDefaults">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.IsCodeBound(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.FormatSummaryLabel(System.String)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.ExportJsonMap(System.Collections.Generic.Dictionary{System.String,System.Int32[]})">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.ImportJsonMap(System.Collections.Generic.Dictionary{System.String,System.Text.Json.JsonElement})">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Input.HostActionBindingSet.EvaluateHotkeys(System.Collections.Generic.IReadOnlySet{System.Int32},System.Collections.Generic.IReadOnlySet{System.Int32},System.Int32,System.Single,System.UInt32,reEngine.Host.Contracts.HostMenuControllerChord,System.Boolean@)">
+            <summary>
+            Evaluates edge-triggered <see cref="T:reEngine.Host.Input.HostHotkeyFlags"/> across all 8 host actions and <paramref name="menuChord"/>.
             </summary>
         </member>
         <member name="T:reEngine.Host.Input.HostControlTierMode">
@@ -538,6 +1122,30 @@
         <member name="P:reEngine.Host.Input.HostControlTierStore.ActiveSchema">
             <summary>Gets or sets the baseline schema used when resetting tier defaults.</summary>
         </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.ControlMode">
+            <summary>Gets or sets the active PC/console control mode (<c>controlMode</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.MouseSensitivity">
+            <summary>Gets or sets mouse look sensitivity multiplier (<c>mouseSensitivity</c>, clamped <c>0.25..3.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.MenuControllerChord">
+            <summary>Gets or sets the controller chord opening the overlay menu (<c>menuControllerChord</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.AllowBackgroundControllerInput">
+            <summary>Gets or sets whether gamepads continue polling while unfocused (<c>allowBackgroundControllerInput</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.PromptGlyphMode">
+            <summary>Gets or sets button prompt glyph family override (<c>promptGlyphMode</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.IsLookYInverted">
+            <summary>Gets or sets whether vertical look/camera Y axis is inverted (<c>isLookYInverted</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.InputTuning">
+            <summary>Gets or sets the normalized R07 analog, hold/toggle, turbo, and gyro tuning profile (<c>inputTuning</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostControlTierStore.HostActions">
+            <summary>Gets the rebindable host action bindings (<c>hostActionBindings</c>).</summary>
+        </member>
         <member name="P:reEngine.Host.Input.HostControlTierStore.GlobalController">
             <summary>Gets Tier 1 (<c>globalController</c>) rebindable KB/M + Gamepad registry.</summary>
         </member>
@@ -562,6 +1170,9 @@
         <member name="M:reEngine.Host.Input.HostControlTierStore.TryRebindAction(reEngine.Host.Input.HostControlTierMode,System.String,System.Int32,System.Int32,reEngine.Host.Input.HostSlotConflict@)">
             <summary>Rebinds an action slot within <paramref name="tier"/> only if no duplicate/hidden conflict exists.</summary>
         </member>
+        <member name="M:reEngine.Host.Input.HostControlTierStore.TryRebindHostAction(System.String,System.Int32,System.Int32,System.String@)">
+            <summary>Rebinds a host recomp action slot only if no collision exists across host actions or <see cref="P:reEngine.Host.Input.HostControlTierStore.ActiveRegistry"/>.</summary>
+        </member>
         <member name="M:reEngine.Host.Input.HostControlTierStore.ValidateUniqueSlotsInTier(reEngine.Host.Input.HostControlTierMode)">
             <summary>Validates that no non-zero binding code collides across multiple slots in <paramref name="tier"/>.</summary>
         </member>
@@ -576,6 +1187,9 @@
         </member>
         <member name="M:reEngine.Host.Input.HostControlTierStore.SerializeJson(System.Boolean)">
             <summary>Serializes all three Standard 33 control tiers into Standard 18 <c>settings.controls.json</c> format.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostControlTierStore.SerializeDirtyCheckJson">
+            <summary>Serializes a deterministic dirty-check JSON snapshot omitting <c>updatedAtUtc</c>.</summary>
         </member>
         <member name="M:reEngine.Host.Input.HostControlTierStore.DeserializeJson(System.String)">
             <summary>Deserializes all three Standard 33 control tiers from JSON, preserving defaults for missing sections.</summary>
@@ -639,6 +1253,9 @@
         <member name="F:reEngine.Host.Input.HostHotkeyFlags.CutsceneSkip">
             <summary>Requests skipping the active cutscene (<c>F7</c>).</summary>
         </member>
+        <member name="F:reEngine.Host.Input.HostHotkeyFlags.TakeScreenshot">
+            <summary>Triggers clean/filtered <c>F12</c> PNG screenshot capture.</summary>
+        </member>
         <member name="T:reEngine.Host.Input.HostInputMapper">
             <summary>
             Maps raw keyboard scancodes, synthetic keys, mouse/wheel, 3-tier multi-binds, and 4-port gamepad/touch providers
@@ -656,6 +1273,45 @@
         </member>
         <member name="P:reEngine.Host.Input.HostInputMapper.ControlTiers">
             <summary>Gets the Standard 33 three-tier control binding store.</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.HostActions">
+            <summary>Gets the rebindable host recomp action bindings (<c>hostActionBindings</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.ControlMode">
+            <summary>Gets or sets the active PC control mode (<c>controlMode</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.MouseSensitivity">
+            <summary>Gets or sets mouse sensitivity multiplier (<c>mouseSensitivity</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.MenuControllerChord">
+            <summary>Gets or sets the gamepad overlay toggle chord (<c>menuControllerChord</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.IsWindowFocused">
+            <summary>Gets whether the host window currently holds OS input focus.</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.ShouldPauseOnFocusLoss">
+            <summary>Gets or sets whether gameplay pauses when the host window loses focus.</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.AllowBackgroundControllerInput">
+            <summary>Gets or sets whether controller polling continues while the host window is unfocused.</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.InputTuning">
+            <summary>Gets or sets extended R07 input tuning settings (deadzones, curves, stick swap, hold/toggle, turbo, gyro).</summary>
+        </member>
+        <member name="P:reEngine.Host.Input.HostInputMapper.LastActuatedDevice">
+            <summary>Gets the most recently actuated physical input device family for dynamic prompt selection.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputMapper.SetWindowFocused(System.Boolean)">
+            <summary>Updates window focus state and clears held KBM/pointer state on focus loss to prevent stuck keys.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputMapper.SetGyroSample(reEngine.Host.Contracts.HostGyroSample)">
+            <summary>Feeds a raw 3-axis IMU gyro velocity sample into the tuning processor.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputMapper.ResetGyroCalibration">
+            <summary>Calibrates gyro zero-offset to the latest IMU reading.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputMapper.IsEscapeBoundInPerGameModern">
+            <summary>Returns whether <c>Esc</c> is explicitly bound inside the active <c>perGameModern</c> tier.</summary>
         </member>
         <member name="P:reEngine.Host.Input.HostInputMapper.ActiveControlTier">
             <summary>Gets or sets the active Standard 33 control tier (<c>globalController</c>, <c>perGameController</c>, or <c>perGameModern</c>).</summary>
@@ -764,6 +1420,9 @@
             Provides normalized Schema A/B/C profiles, label formatting, legacy entries, scancode mapping, and 3-slot multi-bind defaults.
             </summary>
         </member>
+        <member name="M:reEngine.Host.Input.HostInputSchemas.FormatPresetLabel(reEngine.Host.Input.HostInputSchemaKind)">
+            <summary>Formats an expressive control profile label without exposing raw Schema A/B/C identifiers.</summary>
+        </member>
         <member name="M:reEngine.Host.Input.HostInputSchemas.Parse(System.String)">
             <summary>Parses a schema identifier string into <see cref="T:reEngine.Host.Input.HostInputSchemaKind"/>.</summary>
         </member>
@@ -784,6 +1443,30 @@
         </member>
         <member name="M:reEngine.Host.Input.HostInputSchemas.GetDefaultMultiBindSlots(reEngine.Host.Input.HostInputSchemaKind)">
             <summary>Returns conflict-free default 3-slot + gamepad bindings for <paramref name="schema"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Input.HostInputTuningDto">
+            <summary>Serializable JSON DTO backing Standard 18 <c>inputTuning</c> inside <c>settings.controls.json</c>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Input.HostInputTuningCodec">
+            <summary>Converts between <see cref="T:reEngine.Host.Contracts.HostInputTuningProfile"/> and <see cref="T:reEngine.Host.Input.HostInputTuningDto"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Input.HostInputTuningProcessor">
+            <summary>Stateful runtime processor for <see cref="T:reEngine.Host.Contracts.HostInputTuningProfile"/> tuning transformations.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputTuningProcessor.SetGyroSample(reEngine.Host.Contracts.HostGyroSample)">
+            <summary>Updates the active raw IMU gyroscope sample in rad/s.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputTuningProcessor.ResetGyroCalibration">
+            <summary>Records the current IMU resting bias as zero-offset calibration.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputTuningProcessor.ClearLatches">
+            <summary>Clears all active hold/toggle latches (e.g., on focus loss or pause).</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputTuningProcessor.ShapeStickAxes(System.Single,System.Single,System.Double,System.Double,reEngine.Host.Contracts.HostStickCurveKind)">
+            <summary>Shapes a 2D analog stick vector with inner/outer radial deadzone and response curve.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostInputTuningProcessor.ApplyFrameTuning(reEngine.Host.Contracts.HostInputTuningProfile,System.Boolean,reEngine.Host.Contracts.HostGamepadButtons@,System.Single@,System.Single@,System.Single@,System.Single@,System.Single,System.Single@,System.Single@,System.Single@,System.Single@)">
+            <summary>Processes raw analog axes, digital buttons, mouse deltas, and gyro aim for one frame.</summary>
         </member>
         <member name="T:reEngine.Host.Input.HostMultiBindRegistry">
             <summary>
@@ -823,6 +1506,9 @@
         </member>
         <member name="M:reEngine.Host.Input.HostMultiBindRegistry.TrySetSlotBindingUnique(System.String,System.Int32,System.Int32,reEngine.Host.Input.HostSlotConflict@)">
             <summary>Assigns a binding code only if it does not collide with another slot in the same tier.</summary>
+        </member>
+        <member name="M:reEngine.Host.Input.HostMultiBindRegistry.IsCodeBound(System.Int32)">
+            <summary>Returns whether <paramref name="code"/> is bound to any slot in this registry.</summary>
         </member>
         <member name="M:reEngine.Host.Input.HostMultiBindRegistry.ClearSlotBinding(System.String,System.Int32)">
             <summary>Clears the binding code at <paramref name="columnIndex"/> for <paramref name="actionId"/>.</summary>
@@ -1015,6 +1701,79 @@
             Path-contained index over <c>&lt;dataDir&gt;\hdpacks\</c> texture overrides keyed by CLUT and rect SHA-256 hashes.
             </summary>
         </member>
+        <member name="T:reEngine.Host.Rendering.HostAccessibilityFilterPass">
+            <summary>
+            Stateless + temporal accessibility post-processing pass applying <see cref="T:reEngine.Host.Contracts.HostColorblindMode"/> matrices
+            and strobe/flash luminance clamping without allocating per frame.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostAccessibilityFilterPass.RequiresProcessing(reEngine.Host.Contracts.HostColorblindMode,System.Boolean)">
+            <summary>Returns whether either colorblind compensation or flash reduction requires pixel processing.</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostAccessibilityFilterPass.Reset">
+            <summary>Resets temporal flash-reduction state (e.g., on backend switch or scene reset).</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostAccessibilityFilterPass.Apply(System.ReadOnlySpan{System.Byte},System.Span{System.Byte},System.Int32,reEngine.Host.Contracts.HostColorblindMode,System.Boolean)">
+            <summary>Applies flash reduction and/or colorblind compensation from <paramref name="srcRgba"/> into <paramref name="dstRgba"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Rendering.HostEdgeScalerPasses">
+            <summary>
+            Deterministic <c>2x</c>/<c>3x</c>/<c>4x</c> edge-aware pixel art scaler (<see cref="F:reEngine.Host.Contracts.HostVideoFilterMode.Xbrz"/>).
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostEdgeScalerPasses.ResolveScaleFactor(System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>Selects <c>2</c>, <c>3</c>, or <c>4</c> scale factor based on requested target dimensions.</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostEdgeScalerPasses.ScaleXbrz(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Span{System.Byte},System.Int32)">
+            <summary>Applies deterministic <c>2x</c>, <c>3x</c>, or <c>4x</c> edge-aware scaling into <paramref name="dstRgba"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Rendering.HostRetroFilterPasses">
+            <summary>
+            Deterministic retro CRT, LCD, Scanline, and NTSC Composite YIQ presentation filter passes.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostRetroFilterPasses.ApplyScanlines(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Span{System.Byte},System.Int32,System.Int32)">
+            <summary>Applies alternating horizontal scanline modulation.</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostRetroFilterPasses.ApplyCrtLite(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Span{System.Byte},System.Int32,System.Int32)">
+            <summary>Applies <c>CrtLite</c>: sharp bilinear sampling + scanline beam + aperture grille triad + subtle vignette.</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostRetroFilterPasses.ApplyLcdGrid(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Span{System.Byte},System.Int32,System.Int32)">
+            <summary>Applies <c>LcdGrid</c>: crisp pixel cells with dark subpixel border + RGB triad mask.</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostRetroFilterPasses.ApplyNtscComposite(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Span{System.Byte},System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Applies <c>NtscComposite</c>: RGB-&gt;YIQ conversion, horizontal chroma bleed, subcarrier scanline phase shift, and YIQ-&gt;RGB decode.
+            </summary>
+        </member>
+        <member name="T:reEngine.Host.Rendering.HostVideoFilterPipeline">
+            <summary>
+            Pure deterministic C# RGBA span pipeline applying universal 24-bit vs 15-bit Bayer 4x4 dithering
+            and all 8 <see cref="T:reEngine.Host.Contracts.HostVideoFilterMode"/> presentation presets.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostVideoFilterPipeline.IsZeroCopyFastPath(reEngine.Host.Contracts.HostVideoFilterMode,System.Boolean,System.Boolean,reEngine.Host.Contracts.HostColorblindMode,System.Boolean)">
+            <summary>Returns whether the current filter and color flags permit zero-copy fast-path presentation.</summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostVideoFilterPipeline.ApplyColorQuantizationAndDither(System.ReadOnlySpan{System.Byte},System.Span{System.Byte},System.Int32,System.Int32,System.Boolean,System.Boolean)">
+            <summary>
+            Applies 15-bit RGB555 quantization and optional 4x4 Bayer ordered dithering across <paramref name="srcRgba"/>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostVideoFilterPipeline.Process(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Int32,System.Int32,reEngine.Host.Contracts.HostVideoFilterMode,System.Boolean,System.Boolean,System.Int32,System.Int32@,System.Int32@)">
+            <summary>
+            Processes <paramref name="srcRgba"/> into an output span using internal reusable buffers (zero-copy when fast-path applies).
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostVideoFilterPipeline.ProcessWithAccessibility(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Int32,System.Int32,reEngine.Host.Contracts.HostVideoFilterMode,System.Boolean,System.Boolean,System.Int32,reEngine.Host.Contracts.HostColorblindMode,System.Boolean,System.Int32@,System.Int32@)">
+            <summary>
+            Runs standard video filtering followed optionally by colorblind/flash-reduction accessibility passes
+            while preserving zero-copy fast-path when accessibility filters are off.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Rendering.HostVideoFilterPipeline.ApplyFilter(System.ReadOnlySpan{System.Byte},System.Int32,System.Int32,System.Span{System.Byte},System.Int32,System.Int32,reEngine.Host.Contracts.HostVideoFilterMode,System.Boolean,System.Boolean,System.Int32)">
+            <summary>Applies color quantization/dithering and the requested spatial filter directly into caller-provided <paramref name="dstRgba"/>.</summary>
+        </member>
         <member name="T:reEngine.Host.Rendering.ParallelCpuPresenter">
             <summary>
             Deterministic 16px horizontal-band parallel CPU presenter and <see cref="T:reEngine.Host.Contracts.IHostRenderBackend"/> surface.
@@ -1102,16 +1861,95 @@
         <member name="M:reEngine.Host.Rendering.VulkanPresenter.Dispose">
             <inheritdoc />
         </member>
+        <member name="T:reEngine.Host.Settings.HostSettingsStore">
+            <summary>
+            Host-layer facade implementing <see cref="T:reEngine.Core.Updates.IReEngineSettingsStore"/> over <see cref="T:reEngine.Core.Updates.SettingsDomainStore"/> with live contract mapping.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.#ctor(System.String,System.String)">
+            <summary>Initializes a new <see cref="T:reEngine.Host.Settings.HostSettingsStore"/> bound to <paramref name="dataDirectory"/>.</summary>
+            <param name="dataDirectory">Application or module data directory root.</param>
+            <param name="coreConfigPathOverride">Optional explicit rooted override path for <c>settings.json</c>.</param>
+        </member>
+        <member name="P:reEngine.Host.Settings.HostSettingsStore.ConfigDirectory">
+            <inheritdoc />
+        </member>
+        <member name="P:reEngine.Host.Settings.HostSettingsStore.DataDirectory">
+            <summary>Gets the resolved data directory root.</summary>
+        </member>
+        <member name="P:reEngine.Host.Settings.HostSettingsStore.DomainStore">
+            <summary>Gets the underlying <see cref="T:reEngine.Core.Updates.SettingsDomainStore"/> instance.</summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.LoadOrMigrate">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.SaveAll(reEngine.Core.Updates.ReEngineSettingsBundle)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.SaveCore(reEngine.Core.Updates.ReEngineSettings)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.SaveVideo(reEngine.Core.Updates.ReEngineVideoSettings)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.SaveAudio(reEngine.Core.Updates.ReEngineAudioSettings)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ToHostAudioMixerSettings(reEngine.Core.Updates.ReEngineAudioSettings)">
+            <summary>Maps persisted <see cref="T:reEngine.Core.Updates.ReEngineAudioSettings"/> into an immutable <see cref="T:reEngine.Host.Contracts.HostAudioMixerSettings"/> snapshot.</summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ToHostVideoState(reEngine.Core.Updates.ReEngineVideoSettings,reEngine.Core.Updates.ReEngineSettings)">
+            <summary>Maps persisted <see cref="T:reEngine.Core.Updates.ReEngineVideoSettings"/> and <see cref="T:reEngine.Core.Updates.ReEngineSettings"/> into <see cref="T:reEngine.Host.Contracts.HostVideoPresentationState"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ToExecutionResilienceOptions(reEngine.Core.Updates.ReEngineSettings,System.String,System.Boolean)">
+            <summary>Builds <see cref="T:reEngine.Host.Contracts.HostExecutionResilienceOptions"/> from persisted core settings and optional Safe Mode state.</summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ApplyHostChanges(reEngine.Core.Updates.ReEngineSettingsBundle,reEngine.Host.Contracts.HostVideoPresentationState,reEngine.Host.Contracts.HostAudioMixerSettings,System.Nullable{System.Boolean},System.String,System.Nullable{System.Int32},System.Nullable{reEngine.Host.Contracts.HostAspectRatioMode},System.Nullable{reEngine.Host.Contracts.HostOverscanCrop},System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.String,System.Nullable{System.Boolean},System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.Boolean,System.Nullable{System.Boolean})">
+            <summary>
+            Applies host runtime changes onto <paramref name="bundle"/>, enforces domain invariants, and optionally persists atomically.
+            </summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ClearSafeMode">
+            <summary>Clears any uncleared crash sentinel and resets persisted <c>isSafeModeActive</c> to <c>false</c>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ClearSafeMode(reEngine.Core.Updates.ReEngineSettingsBundle,System.Boolean)">
+            <summary>Clears any uncleared crash sentinel and resets <c>isSafeModeActive</c> on <paramref name="bundle"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Settings.HostSettingsStore.ApplyInMemorySafeMode(reEngine.Host.Contracts.HostSessionOptions,reEngine.Core.Execution.BootCrashCheckResult)">
+            <summary>
+            Applies Safe Mode overrides strictly in memory (disabling HD packs and unsafe GPU backends without touching saved disk config).
+            </summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.AccessibilityTabView">
+            <summary>Renders accessibility scaling, colorblind matrices, flash reduction, fast text, subtitles, and focus isolation toggles.</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.AudioTabView">
+            <summary>
+            Immediate-mode renderer and pointer click dispatcher for the <c>F1</c> drawer <c>Audio</c> tab.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.AudioTabView.ContentBottomY">
+            <summary>Gets the bottom Y coordinate occupied by rendered Audio tab content.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.AudioTabView.Render(Foundation.Core.PixelOverlayCanvas,System.Drawing.Rectangle,reEngine.Host.Ui.F1SettingsDrawerView,reEngine.Host.Contracts.HostDrawerDescriptor)">
+            <summary>Renders the Audio mixer, DSP filter, and Sound Test audition controls into <paramref name="body"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.AudioTabView.GetWidgets">
+            <summary>Returns interactive widget bounds emitted by the latest render pass.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.AudioTabView.TryHandleClick(System.Int32,System.Int32,System.String,System.Boolean)">
+            <summary>Processes a pointer click on the Audio tab.</summary>
+        </member>
         <member name="T:reEngine.Host.Ui.ControlsTabView">
             <summary>
-            Renders and handles clicks for the active input schema selector and dynamic per-game <c>ControlOptions</c>.
+            Renders and handles clicks for input profiles, PC camera/mouse controls, menu chord, and per-game <c>ControlOptions</c>.
             </summary>
         </member>
         <member name="P:reEngine.Host.Ui.ControlsTabView.SelectedChoices">
             <summary>Gets the current selected choice per <c>optionId</c>.</summary>
         </member>
         <member name="P:reEngine.Host.Ui.ControlsTabView.CycleSchemaButtonRect">
-            <summary>Gets the bounds of the schema cycle button rendered inside the Controls tab.</summary>
+            <summary>Gets the bounds of the profile cycle button rendered inside the Controls tab.</summary>
         </member>
         <member name="P:reEngine.Host.Ui.ControlsTabView.ContentBottomY">
             <summary>Gets the bottom Y coordinate occupied by rendered Controls tab content.</summary>
@@ -1126,7 +1964,7 @@
             <summary>Sets the selected choice for <paramref name="optionId"/> programmatically.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.ControlsTabView.Render(Foundation.Core.PixelOverlayCanvas,System.Drawing.Rectangle,reEngine.Host.Input.HostInputSchemaKind,System.Collections.Generic.IReadOnlyList{reEngine.Host.Contracts.HostControlOptionDescriptor})">
-            <summary>Renders the schema selector and dynamic per-game control option pills into <paramref name="bodyRect"/>.</summary>
+            <summary>Renders the Controls tab into <paramref name="bodyRect"/>.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.ControlsTabView.GetWidgets">
             <summary>Returns interactive widget bounds produced by the most recent render pass.</summary>
@@ -1138,118 +1976,17 @@
             <summary>Processes a pointer click on the Controls tab and notifies <paramref name="eventCallbacks"/> on option changes.</summary>
         </member>
         <member name="T:reEngine.Host.Ui.F1SettingsDrawerView">
-            <summary>
-            Immediate-mode 5-tab F1 settings drawer rendered directly onto <see cref="T:Foundation.Core.PixelOverlayCanvas"/> with live callback dispatch.
-            </summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.IsOpen">
-            <summary>Gets or sets whether the F1 drawer is currently visible.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.ActiveTab">
-            <summary>Gets or sets the active tab shown inside the drawer.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.SelectedBackend">
-            <summary>Gets or sets the currently selected render backend.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.ResolutionScale">
-            <summary>Gets or sets the active integer resolution scale multiplier.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.SelectedSchema">
-            <summary>Gets or sets the active Standard 33 schema preset.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.ExecutionTierLabel">
-            <summary>Gets or sets the execution tier label displayed in the System tab.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.IsFullscreen">
-            <summary>Gets or sets whether fullscreen mode is active.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.IsHdTexturePackEnabled">
-            <summary>Gets or sets whether HD texture packs are enabled.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.FallbackBanner">
-            <summary>Gets or sets an optional backend fallback diagnostic banner shown in the Video tab.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.AspectRatioMode">
-            <summary>Gets or sets the active presentation aspect ratio mode.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.OverscanCropPx">
-            <summary>Gets or sets the active pixel edge overscan crop trim.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.IsFastForwardEnabled">
-            <summary>Gets or sets whether runtime fast-forward is enabled.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.EventCallbacks">
-            <summary>Gets or sets live session event callbacks invoked when interactive drawer controls change state.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.ControlTierStore">
-            <summary>Gets or sets an optional 3-tier control store bound to the Keybinds tab.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.ControlsTab">
-            <summary>Gets the Controls sub-view.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F1SettingsDrawerView.KeybindsTab">
-            <summary>Gets the Keybinds sub-view.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.Render(Foundation.Core.PixelOverlayCanvas,reEngine.Host.Contracts.HostDrawerDescriptor)">
-            <summary>Renders the drawer using the bound registry or a default schema registry.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.Render(Foundation.Core.PixelOverlayCanvas,reEngine.Host.Contracts.HostDrawerDescriptor,reEngine.Host.Input.HostMultiBindRegistry)">
-            <summary>Renders the drawer against the provided <paramref name="registry"/>.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.GetWidgets">
-            <summary>Returns widget geometry for the open drawer and active tab controls.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.TryHandleClick(System.Int32,System.Int32,System.String,reEngine.Host.Input.HostInputMapper)">
-            <summary>Processes a primary pointer click inside the drawer.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.TryHandleClick(System.Int32,System.Int32,System.String,reEngine.Host.Input.HostInputMapper,System.Boolean)">
-            <summary>Processes a primary or secondary (right) pointer click inside the drawer.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.TryCaptureInputCode(System.Int32,reEngine.Host.Input.HostInputMapper)">
-            <summary>Forwards an input binding code to the active Keybinds capture cell.</summary>
-        </member>
-        <member name="M:reEngine.Host.Ui.F1SettingsDrawerView.GetTabControlId(reEngine.Host.Contracts.HostDrawerTabId)">
-            <summary>Returns the canonical automation control identifier for a drawer tab.</summary>
+            <summary>Immediate-mode 10-rail two-column overlay menu rendered onto <see cref="T:Foundation.Core.PixelOverlayCanvas"/>.</summary>
         </member>
         <member name="T:reEngine.Host.Ui.F3HudTelemetry">
             <summary>
             Telemetry snapshot rendered inside the F3 overlay pill.
             </summary>
-            <param name="CurrentFps">Measured presentation frames per second.</param>
-            <param name="AverageFrameMs">Smoothed average frame duration in milliseconds.</param>
-            <param name="BackendLabel">Active render backend display label.</param>
-            <param name="ResolutionScale">Active integer render scale multiplier.</param>
-            <param name="ExecutionTier">Active execution tier label.</param>
-            <param name="AudioFillRatio">Audio ring buffer fill ratio (<c>0..1</c>).</param>
         </member>
         <member name="M:reEngine.Host.Ui.F3HudTelemetry.#ctor(System.Double,System.Double,System.String,System.Int32,System.String,System.Double)">
             <summary>
             Telemetry snapshot rendered inside the F3 overlay pill.
             </summary>
-            <param name="CurrentFps">Measured presentation frames per second.</param>
-            <param name="AverageFrameMs">Smoothed average frame duration in milliseconds.</param>
-            <param name="BackendLabel">Active render backend display label.</param>
-            <param name="ResolutionScale">Active integer render scale multiplier.</param>
-            <param name="ExecutionTier">Active execution tier label.</param>
-            <param name="AudioFillRatio">Audio ring buffer fill ratio (<c>0..1</c>).</param>
-        </member>
-        <member name="P:reEngine.Host.Ui.F3HudTelemetry.CurrentFps">
-            <summary>Measured presentation frames per second.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F3HudTelemetry.AverageFrameMs">
-            <summary>Smoothed average frame duration in milliseconds.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F3HudTelemetry.BackendLabel">
-            <summary>Active render backend display label.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F3HudTelemetry.ResolutionScale">
-            <summary>Active integer render scale multiplier.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F3HudTelemetry.ExecutionTier">
-            <summary>Active execution tier label.</summary>
-        </member>
-        <member name="P:reEngine.Host.Ui.F3HudTelemetry.AudioFillRatio">
-            <summary>Audio ring buffer fill ratio (<c>0..1</c>).</summary>
         </member>
         <member name="P:reEngine.Host.Ui.F3HudTelemetry.AspectRatioLabel">
             <summary>Gets or sets an optional aspect ratio display badge shown on the HUD strip.</summary>
@@ -1260,27 +1997,202 @@
         <member name="P:reEngine.Host.Ui.F3HudTelemetry.ConnectedPadCount">
             <summary>Gets or sets the count of connected controller ports (<c>0..4</c>).</summary>
         </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.VideoFilterLabel">
+            <summary>Gets or sets an optional live presentation filter badge label.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.DisplayModeLabel">
+            <summary>Gets or sets an optional host display mode badge label.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.IsSafeModeActive">
+            <summary>Gets or sets whether crash-recovery Safe Mode is active.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.IsAudioMuted">
+            <summary>Gets or sets whether master audio output is currently muted.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.FrameRateModeBadge">
+            <summary>Gets or sets the framerate cadence badge (<c>"[ORIG]"</c>, <c>"[ENH]"</c>, or <c>"[MAX]"</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.FastForwardMultiplier">
+            <summary>Gets or sets the active fast-forward multiplier (<c>2x..4x</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.IsCleanCaptureModeEnabled">
+            <summary>Gets or sets whether Clean-Capture Mode suppresses all F3 HUD rendering.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.F3HudTelemetry.UiTextScale">
+            <summary>Gets or sets the active overlay UI text scale (<c>0.75..2.0</c>).</summary>
+        </member>
         <member name="T:reEngine.Host.Ui.F3HudOverlayView">
             <summary>
-            Renders and measures the F3 performance telemetry overlay on <see cref="T:Foundation.Core.PixelOverlayCanvas"/>.
+            Renders and measures the scaled 2-line F3 performance telemetry overlay on <see cref="T:Foundation.Core.PixelOverlayCanvas"/>.
             </summary>
         </member>
         <member name="P:reEngine.Host.Ui.F3HudOverlayView.IsVisible">
             <summary>Gets or sets whether the F3 HUD overlay is visible.</summary>
         </member>
+        <member name="P:reEngine.Host.Ui.F3HudOverlayView.IsCleanCaptureModeEnabled">
+            <summary>Gets or sets whether Clean-Capture Mode is forcing the F3 HUD hidden.</summary>
+        </member>
         <member name="P:reEngine.Host.Ui.F3HudOverlayView.CurrentBounds">
             <summary>Gets the bounds of the rendered F3 HUD pill.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.F3HudOverlayView.Render(Foundation.Core.PixelOverlayCanvas,reEngine.Host.Ui.F3HudTelemetry)">
-            <summary>Renders <paramref name="telemetry"/> onto <paramref name="canvas"/> when <see cref="P:reEngine.Host.Ui.F3HudOverlayView.IsVisible"/> is <see langword="true"/>.</summary>
+            <summary>Renders <paramref name="telemetry"/> onto <paramref name="canvas"/> unless hidden or suppressed by Clean-Capture Mode.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.F3HudOverlayView.TryBuildWidgetBounds">
-            <summary>Builds automation widget bounds when the F3 HUD overlay is visible.</summary>
+            <summary>Builds automation widget bounds when visible and not suppressed by Clean-Capture Mode.</summary>
         </member>
         <member name="T:reEngine.Host.Ui.FirstRunMediaGateView">
             <summary>
-            Clean-room retail media gate prompting optical/ROM verification without bundling retail assets.
+            Full-screen Deep Slate Glass clean-room media gate prompting optical/ROM verification without bundling retail assets.
             </summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.IsVisible">
+            <summary>Gets or sets whether the full-screen Media Gate overlay is currently visible.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.StatusMessage">
+            <summary>Gets or sets the live status prompt displayed inside the drop zone.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.ErrorMessage">
+            <summary>Gets or sets an optional validation error banner displayed inside the drop zone.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.ExpectedSha256">
+            <summary>Gets or sets the expected SHA-256 verification digest displayed in the header.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.UiTextScale">
+            <summary>Gets or sets the active overlay UI text scale (<c>0.75..2.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.FocusedControlId">
+            <summary>Gets or sets the currently focused Media Gate button identifier for controller navigation.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.OnBrowseRequested">
+            <summary>Gets or sets the file-picker callback invoked when <c>Select Media...</c> is activated.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.OnBrowseModuleRequested">
+            <summary>Gets or sets the module-picker callback invoked when <c>Select .recomp Module...</c> is activated.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.OnFileDropped">
+            <summary>Gets or sets an optional drag-and-drop validation callback returning a non-empty error if rejected.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.OnDemoCartRequested">
+            <summary>Gets or sets an optional callback invoked when <c>Launch Demo / Test Cart</c> is activated.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.VerifiedMediaPath">
+            <summary>Gets the verified retail media path selected or dropped by the user.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.SelectedModulePath">
+            <summary>Gets the selected <c>.recomp</c> module path chosen or dropped by the user.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.FirstRunMediaGateView.IsDemoCartSelected">
+            <summary>Gets whether the user explicitly chose <c>Launch Demo / Test Cart</c>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.FirstRunMediaGateView.Render(Foundation.Core.PixelOverlayCanvas,reEngine.Host.Contracts.HostDrawerDescriptor)">
+            <summary>Renders the full-screen Deep Slate Glass Media Gate onto <paramref name="canvas"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.FirstRunMediaGateView.GetWidgets">
+            <summary>Returns automation and controller-navigation bounds for the visible Media Gate.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.FirstRunMediaGateView.HandleDroppedFile(System.String)">
+            <summary>Validates and ingests a file dropped onto the Media Gate window.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.FirstRunMediaGateView.TryHandleClick(System.Int32,System.Int32,System.String)">
+            <summary>Processes a pointer click or controller activation inside the Media Gate.</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.HostAotCompileOverlayView">
+            <summary>
+            Full-screen glass progress overlay displayed while compiling AOT modules without blocking the SDL event loop.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.HostAotCompileOverlayView.State">
+            <summary>Gets or sets the active AOT compilation progress snapshot.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.HostAotCompileOverlayView.UiTextScale">
+            <summary>Gets or sets the active overlay UI text scale (<c>0.75..2.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.HostAotCompileOverlayView.SpinnerTick">
+            <summary>Gets the current animation frame counter incremented on each visible render pass.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostAotCompileOverlayView.Render(Foundation.Core.PixelOverlayCanvas,reEngine.Host.Contracts.HostDrawerDescriptor)">
+            <summary>Renders the full-screen glass AOT compile overlay when <see cref="P:reEngine.Host.Contracts.HostAotCompileState.IsCompiling"/> is <see langword="true"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostAotCompileOverlayView.GetWidgets">
+            <summary>Returns widget geometry for automation inspection while compiling.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostAotCompileOverlayView.RunWithResponsivePumpAsync``1(System.Func{System.Action{reEngine.Host.Contracts.HostAotCompileState},System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Action{reEngine.Host.Contracts.HostAotCompileState},System.Threading.CancellationToken)">
+            <summary>Runs background AOT compilation while pumping SDL events and progress renders at ~60 Hz.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostAotCompileOverlayView.RunWithResponsivePumpAsync(System.Func{System.Action{reEngine.Host.Contracts.HostAotCompileState},System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Action{reEngine.Host.Contracts.HostAotCompileState},System.Threading.CancellationToken)">
+            <summary>Runs background AOT compilation while invoking <paramref name="pumpFrame"/> on each frame interval.</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.HostDrawerControllerNav">
+            <summary>
+            Translates gamepad <c>D-Pad</c>, <c>Left Stick</c>, <c>LB/RB</c>, and <c>A/B/X/Y</c> inputs into F1 drawer and Media Gate focus navigation.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.HostDrawerControllerNav.FocusedControlId">
+            <summary>Gets or sets the currently focused control identifier.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostDrawerControllerNav.TryProcessFrame(reEngine.Host.Contracts.HostInputFrame,reEngine.Host.Ui.F1SettingsDrawerView,reEngine.Host.Input.HostInputMapper)">
+            <summary>Processes controller navigation for an open <see cref="T:reEngine.Host.Ui.F1SettingsDrawerView"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostDrawerControllerNav.TryProcessMediaGate(reEngine.Host.Contracts.HostInputFrame,reEngine.Host.Ui.FirstRunMediaGateView)">
+            <summary>Processes controller focus navigation for a visible <see cref="T:reEngine.Host.Ui.FirstRunMediaGateView"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.HostOverlayTextRenderer">
+            <summary>
+            Renders legible, coverage-sampled scaled bitmap text onto <see cref="T:Foundation.Core.PixelOverlayCanvas"/> using an intermediate
+            <see cref="F:reEngine.Host.Ui.HostOverlayTextRenderer.BaseScale"/> (<c>1.45x</c>) multiplied by user <c>uiTextScale</c> (<c>0.75x..2.0x</c>).
+            </summary>
+        </member>
+        <member name="F:reEngine.Host.Ui.HostOverlayTextRenderer.BaseScale">
+            <summary>Base legibility multiplier producing ~10-11px glyphs at <c>uiTextScale = 1.0</c>.</summary>
+        </member>
+        <member name="F:reEngine.Host.Ui.HostOverlayTextRenderer.MinUiTextScale">
+            <summary>Minimum allowed user text scale multiplier.</summary>
+        </member>
+        <member name="F:reEngine.Host.Ui.HostOverlayTextRenderer.MaxUiTextScale">
+            <summary>Maximum allowed user text scale multiplier.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.ClampUiTextScale(System.Double)">
+            <summary>Clamps <paramref name="uiTextScale"/> cleanly to <c>[0.75, 2.0]</c>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.ResolveEffectiveScale(System.Double,System.Double)">
+            <summary>Computes combined effective font scale from <paramref name="uiTextScale"/> and OS <paramref name="dpiScale"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.GetLineHeight(System.Double)">
+            <summary>Returns recommended vertical line advance in pixels for <paramref name="uiTextScale"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.GetRowHeight(System.Double)">
+            <summary>Returns recommended interactive button/row height in pixels for <paramref name="uiTextScale"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.MeasureText(System.String,System.Double)">
+            <summary>Measures pixel bounds of <paramref name="text"/> at <paramref name="uiTextScale"/>.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.FitText(System.String,System.Int32,System.Double)">
+            <summary>Fits single-line <paramref name="text"/> inside <paramref name="maxWidthPx"/> with <c>".."</c> ellipsis if needed.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.HostOverlayTextRenderer.DrawText(Foundation.Core.PixelOverlayCanvas,System.Int32,System.Int32,System.String,Foundation.Core.RgbaColor,System.Double)">
+            <summary>Renders 2x2 coverage-sampled text onto <paramref name="canvas"/>.</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.HostPromptGlyphProvider">
+            <summary>
+            Clean-room <see cref="T:reEngine.Host.Contracts.IHostPromptGlyphProvider"/> supporting <c>promptGlyphMode</c> auto-detection
+            and explicit device family overrides atop <see cref="T:Foundation.Core.PixelOverlayCanvas"/>.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.HostPromptGlyphProvider.PromptGlyphMode">
+            <inheritdoc />
+        </member>
+        <member name="P:reEngine.Host.Ui.HostPromptGlyphProvider.ActiveDeviceFamily">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Ui.HostPromptGlyphProvider.NotifyLastActuatedDevice(reEngine.Host.Contracts.HostPromptGlyphFamily)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Ui.HostPromptGlyphProvider.ResolvePrompt(System.String)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Host.Ui.HostPromptGlyphProvider.DrawGlyphBadge(Foundation.Core.PixelOverlayCanvas,System.Int32,System.Int32,System.String,System.Double,Foundation.Core.RgbaColor)">
+            <inheritdoc />
         </member>
         <member name="T:reEngine.Host.Ui.HostTouchOverlayView">
             <summary>
@@ -1290,7 +2202,7 @@
         </member>
         <member name="T:reEngine.Host.Ui.KeybindsTabView">
             <summary>
-            Renders the 5-column multi-bind matrix (<c>Action | 1st | 2nd | 3rd | Gamepad</c>) and manages interactive rebind capture and conflict detection.
+            Renders the unified 5-column multi-bind matrix (<c>Action | 1st | 2nd | 3rd | Gamepad</c>) for game and host actions.
             </summary>
         </member>
         <member name="P:reEngine.Host.Ui.KeybindsTabView.CapturingActionId">
@@ -1305,11 +2217,20 @@
         <member name="P:reEngine.Host.Ui.KeybindsTabView.ScrollOffset">
             <summary>Gets the current vertical row scroll offset.</summary>
         </member>
+        <member name="P:reEngine.Host.Ui.KeybindsTabView.TotalRowCount">
+            <summary>Gets the total row count in the most recently rendered matrix.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.KeybindsTabView.MaxScrollOffset">
+            <summary>Gets the maximum valid scroll offset from the most recent render pass.</summary>
+        </member>
         <member name="P:reEngine.Host.Ui.KeybindsTabView.IsCapturing">
             <summary>Gets whether a binding cell is currently listening for keyboard/mouse/gamepad input.</summary>
         </member>
         <member name="P:reEngine.Host.Ui.KeybindsTabView.LastConflictMessage">
             <summary>Gets the latest slot collision warning message if a conflicting rebind was blocked.</summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.KeybindsTabView.EventCallbacks">
+            <summary>Gets or sets live session event callbacks notified when host action bindings change.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.ClearCapture">
             <summary>Cancels active input capture and clears any pending conflict banner.</summary>
@@ -1318,7 +2239,7 @@
             <summary>Scrolls the keybind table by <paramref name="deltaRows"/> clamped to <paramref name="totalCount"/>.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.Render(Foundation.Core.PixelOverlayCanvas,System.Drawing.Rectangle,reEngine.Host.Input.HostInputSchemaKind,reEngine.Host.Input.HostControlTierStore)">
-            <summary>Renders the 3-tier Standard 33 selector bar and 5-column multi-bind grid using <paramref name="tierStore"/>.</summary>
+            <summary>Renders the 3-tier selector bar and unified game + host 5-column multi-bind grid using <paramref name="tierStore"/>.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.Render(Foundation.Core.PixelOverlayCanvas,System.Drawing.Rectangle,reEngine.Host.Input.HostInputSchemaKind,reEngine.Host.Input.HostMultiBindRegistry)">
             <summary>Renders the 5-column multi-bind grid directly against <paramref name="registry"/>.</summary>
@@ -1327,16 +2248,36 @@
             <summary>Returns interactive widget bounds produced by the most recent render pass.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.TryHandleClick(System.Int32,System.Int32,System.String,reEngine.Host.Input.HostControlTierStore,reEngine.Host.Input.HostInputSchemaKind,System.Boolean)">
-            <summary>Handles pointer clicks including 3-tier switching against <paramref name="tierStore"/>.</summary>
+            <summary>Handles pointer clicks including 3-tier switching and host action bindings against <paramref name="tierStore"/>.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.TryHandleClick(System.Int32,System.Int32,System.String,reEngine.Host.Input.HostMultiBindRegistry,reEngine.Host.Input.HostInputSchemaKind,System.Boolean)">
             <summary>Handles pointer clicks against <paramref name="registry"/>.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.TryCaptureInputCode(System.Int32,reEngine.Host.Input.HostControlTierStore)">
-            <summary>Captures an incoming input code into the active tier of <paramref name="tierStore"/> while blocking collisions.</summary>
+            <summary>Captures an incoming input code into the active game or host slot of <paramref name="tierStore"/>.</summary>
         </member>
         <member name="M:reEngine.Host.Ui.KeybindsTabView.TryCaptureInputCode(System.Int32,reEngine.Host.Input.HostMultiBindRegistry)">
             <summary>Captures an incoming input code into <paramref name="registry"/> while preventing silent slot overrides.</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.QuickActionsTabView">
+            <summary>Renders Quick Actions (`Resume`, `Quick Save`, `Quick Load`, `Screenshot`, `Fast-Forward`, `Skip Cutscene`, `Quit Game`).</summary>
+        </member>
+        <member name="T:reEngine.Host.Ui.SystemTabView">
+            <summary>
+            Immediate-mode renderer and pointer click dispatcher for the <c>F1</c> drawer <c>System</c> tab.
+            </summary>
+        </member>
+        <member name="P:reEngine.Host.Ui.SystemTabView.ContentBottomY">
+            <summary>Gets the bottom Y coordinate occupied by rendered System tab content.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.SystemTabView.Render(Foundation.Core.PixelOverlayCanvas,System.Drawing.Rectangle,reEngine.Host.Ui.F1SettingsDrawerView,reEngine.Host.Contracts.HostDrawerDescriptor,System.Drawing.Rectangle@)">
+            <summary>Renders System execution tier, session actions, resilience toggles, and Quit Game.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.SystemTabView.GetWidgets">
+            <summary>Returns interactive widget bounds emitted by the latest render pass.</summary>
+        </member>
+        <member name="M:reEngine.Host.Ui.SystemTabView.TryHandleClick(System.Int32,System.Int32,System.String,System.Boolean)">
+            <summary>Processes a pointer click inside the System tab.</summary>
         </member>
     </members>
 </doc>

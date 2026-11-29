@@ -66,8 +66,9 @@ internal sealed partial class ReStationHost : IReStationHostEx, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         _dataDirectory = Path.GetFullPath(dataDirectory);
         Options = options ?? new RecompHostOptions();
-        GameDataDirectory = DiscManifest.GetGameDataDir(_dataDirectory);
-        SaveDirectory = Path.Combine(_dataDirectory, "saves");
+        GameDataDirectory = _cpu.GameDataDir;
+        string saveBaseDir = _cpu.SaveDirectory;
+        SaveDirectory = AppEnvironment.AssertPathContained(Path.Combine(saveBaseDir, "saves"), saveBaseDir);
         Directory.CreateDirectory(SaveDirectory);
         _cpu.OnVBlankFrame = OnVBlank;
     }
@@ -186,12 +187,15 @@ internal sealed partial class ReStationHost : IReStationHostEx, IDisposable
 
     private string? ResolveExecutablePath(string exeRelativePath)
     {
+        if (_cpu.Disc?.FindByName(exeRelativePath) is null)
+            _ = _cpu.CdRom.TryAutoSwitchDiscForFile(exeRelativePath);
+        string activeGameDataDir = _cpu.GameDataDir;
         string rel = _cpu.Disc?.FindByName(exeRelativePath)?.RelativeFile ?? exeRelativePath;
         foreach (string candidate in new[] { rel, exeRelativePath, Path.GetFileName(exeRelativePath) })
         {
             if (string.IsNullOrWhiteSpace(candidate)) continue;
             string full = AppEnvironment.AssertPathContained(
-                Path.GetFullPath(Path.Combine(GameDataDirectory, candidate.Replace('/', Path.DirectorySeparatorChar))), GameDataDirectory);
+                Path.GetFullPath(Path.Combine(activeGameDataDir, candidate.Replace('/', Path.DirectorySeparatorChar))), activeGameDataDir);
             if (File.Exists(full)) return full;
         }
         return null;

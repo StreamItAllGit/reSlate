@@ -10,6 +10,18 @@ using System.Text.Json.Serialization;
 
 namespace reStation.Core.DiscIngestion;
 
+/// <summary>One track entry (data or Redbook CD-DA audio) parsed from a <c>.cue</c> sheet or single-track image.</summary>
+public sealed class DiscTrackEntry
+{
+    [JsonPropertyName("trackNumber")] public int TrackNumber { get; set; } = 1;
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "data";
+    [JsonPropertyName("startLba")] public uint StartLba { get; set; }
+    [JsonPropertyName("sectorCount")] public uint SectorCount { get; set; }
+    [JsonPropertyName("pregapSectors")] public uint PregapSectors { get; set; }
+    [JsonPropertyName("sourceFile")] public string SourceFile { get; set; } = string.Empty;
+    [JsonPropertyName("fileByteOffset")] public long FileByteOffset { get; set; }
+}
+
 /// <summary>One ISO9660 file on the verified disc.</summary>
 public sealed class DiscFileEntry
 {
@@ -41,7 +53,10 @@ public sealed class DiscManifest
     /// <summary>Absolute path of the verified primary raw image (.bin/.iso) used for raw sector reads.</summary>
     [JsonPropertyName("primaryImagePath")] public string PrimaryImagePath { get; set; } = string.Empty;
     [JsonPropertyName("cueSheetPath")] public string? CueSheetPath { get; set; }
+    [JsonPropertyName("activeDiscIndex")] public int ActiveDiscIndex { get; set; }
+    [JsonPropertyName("discCount")] public int DiscCount { get; set; } = 1;
     [JsonPropertyName("verifiedAtUtc")] public string VerifiedAtUtc { get; set; } = string.Empty;
+    [JsonPropertyName("tracks")] public List<DiscTrackEntry> Tracks { get; set; } = new();
     [JsonPropertyName("files")] public List<DiscFileEntry> Files { get; set; } = new();
 
     public static string GetGameDataDir(string dataDir) => Path.Combine(Path.GetFullPath(dataDir), "gamedata");
@@ -73,6 +88,34 @@ public sealed class DiscManifest
     /// <summary>Finds the file whose sector range contains <paramref name="lba"/>.</summary>
     public DiscFileEntry? FindByLba(uint lba) =>
         Files.FirstOrDefault(f => lba >= f.Lba && lba < f.Lba + Math.Max(1U, f.SectorCount));
+
+    /// <summary>Finds the track containing <paramref name="lba"/> (or null when no track table is present).</summary>
+    public DiscTrackEntry? FindTrackByLba(uint lba)
+    {
+        DiscTrackEntry? match = null;
+        foreach (DiscTrackEntry t in Tracks)
+        {
+            if (lba >= t.StartLba) match = t;
+            else break;
+        }
+        if (match is not null && match.SectorCount > 0 && lba >= match.StartLba + match.SectorCount)
+            return null;
+        return match;
+    }
+
+    /// <summary>Returns the lead-out end LBA implied by the track table or ISO entries.</summary>
+    public uint ComputeLeadOutLba()
+    {
+        if (Tracks.Count > 0)
+        {
+            DiscTrackEntry last = Tracks[^1];
+            return last.StartLba + Math.Max(1U, last.SectorCount);
+        }
+        uint maxEnd = 0;
+        foreach (DiscFileEntry f in Files)
+            maxEnd = Math.Max(maxEnd, f.Lba + Math.Max(1U, f.SectorCount));
+        return Math.Max(150U, maxEnd);
+    }
 
     /// <summary>Finds a file by name, ignoring case, leading separators, and ISO9660 ";1" version suffixes.</summary>
     public DiscFileEntry? FindByName(string name)

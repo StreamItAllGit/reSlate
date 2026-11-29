@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # @module: Dev/scripts/package_helpers.ps1
 # @purpose: Shared packaging helpers for build_release.ps1 (cert lookup, code-only SLOC gate, binary purity, .ready/manifests, NTFS hardlinks, Portable.zip, SharedLibs, junctions).
 # @depends-on: Dev/scripts/sanitize_release_docs.ps1
@@ -130,7 +130,7 @@ function Assert-InstallerPurity([string]$InstallerExe) {
     $raw = [System.IO.File]::ReadAllBytes($InstallerExe)
     $ascii = [System.Text.Encoding]::ASCII.GetString($raw)
     $utf16 = [System.Text.Encoding]::Unicode.GetString($raw, 0, $raw.Length - ($raw.Length % 2))
-    foreach ($tok in @("Foundation.Automation", "InstallerAutomationHook")) {
+    foreach ($tok in @("Foundation.Automation", "InstallerAutomationHook", "System.Windows.Forms", "Foundation.UI")) {
         if ($ascii.IndexOf($tok, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -or
             $utf16.IndexOf($tok, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
             throw "Release installer purity violation in '$InstallerExe': found '$tok'."
@@ -157,11 +157,11 @@ function New-EngineManifestJson([string]$Version, [string]$DecompAssembly, [stri
         version = $Version
         updatedAtUtc = $UpdatedAtUtc
         suiteId = "reEngine"
-        hostProtocolVersion = "0.5.0"
-        minSuiteVersion = "0.5.0"
+        hostProtocolVersion = "0.7.0"
+        minSuiteVersion = "0.7.0"
         entryExecutable = "reSlate.exe"
-        compatibleEngineTrack = "0.3.x"
-        supportedEngineTracks = @("0.3.x", "0.2.x", "0.1.x")
+        compatibleEngineTrack = "0.4.x"
+        supportedEngineTracks = @("0.4.x", "0.3.x", "0.2.x", "0.1.x")
         decompProviderAssembly = $DecompAssembly
         platformId = "ps1"
     } | ConvertTo-Json -Depth 4) + "`r`n"
@@ -189,13 +189,13 @@ function Build-EndUserDocMap([string]$RootDir, [string]$DevDir, [string]$Version
     $rawNotes = (@'
 # reSlate - Release v__VER__
 
-Clean-room MPL-2.0 SlateOne static recompilation engine (`reSlate.Decomp` + local AOT cache), MIPS32 R3000A + GTE lifter, Vulkan 1.3 / ParallelCPU / OpenGL 3.3 / Software render backends, Enhancement SDK (`hdpacks\` + Sub-Tick Interpolation), and modular BYO-media runtime (`AllowAutoStart = false`).
+Clean-room MPL-2.0 SlateOne static recompilation engine (`reSlate.Decomp` + local AOT cache), MIPS32 R3000A + GTE lifter, Vulkan 1.3 / ParallelCPU / OpenGL 3.3 / Software render backends, Enhancement SDK (`hdpacks\` + Sub-Tick Interpolation), DualShock Analog & Rumble, Multi-Track Redbook CD-DA, and Unified Multi-Disc Virtual Volumes.
 
 ## Highlights
-- Installs per-user under `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\engines\reSlate\v__VER__\` (`suiteId: reEngine`) with `.ready` discovery marker, `reSlate.exe`, `--profile Lightweight|Full`, `--reengine-dir`, and opt-in `--migrate-legacy`.
-- **Vulkan & Deterministic ParallelCPU Backends:** Hardware `Vulkan` backend alongside bit-exact `ParallelCPU`, `OpenGL 3.3`, and `Software` renderers, live `--doctor` probe, `HostViewportGeometry` aspect modes (`--aspect-mode`), and `overscanCropPx`.
-- **Enhancement SDK & QoL Controls:** Clean-room `<dataDir>\hdpacks\` PNG texture overrides (`--hd-packs`), `ISubTickFrameHook` interpolation, audio-safe Fast-Forward (`F6` / `--fast-forward`), and Cutscene Skip (`F7`).
-- **Framework-Dependent SDK & Clean Binaries:** `SharedLibs` compiler/player tools ship framework-dependent, zero-automation `Release` binaries (`ExitCode = 2`), and 7-file `Portable.zip` release bundle.
+- **Pure Win32 Setup & SDK Lockstep:** Migrated the Setup Wizard to pure Win32 (`Foundation v0.6.0` + `reEngine v0.7.0`), eliminated GUI toolkit bloat from Release binaries, and installs per-user under `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\engines\reSlate\v__VER__\` (`reSlate.exe`).
+- **Pure-Static Overlay Promoter:** `--promote-profile <path>` and `--require-pure-static` emit hash-guarded `IOverlayRecompModule` chunks for `staticAotOnly` readiness (`EvaluatePureStaticReadiness()`).
+- **Port 1+2 DualShock Analog & Rumble + Redbook CD-DA:** Full Port 1+2 `0x42–0x4D` / `0x73` DualShock support with `Sdl3GamepadProvider` rumble, multi-track `.cue` CD-DA (`CdlPlay` / `CdlGetTN` / `CdlGetTD` / `CdlGetlocP`), and an optimized lockstep SPU CD-DA stereo mixer (`cddaVolume`, `xaDrops == 0`).
+- **Multi-Disc Virtual Volumes, `--save-dir` & CLI Parity:** Zero-prompt `.m3u` / multi-disc volume indexing with quick-save disc state persistence, `--save-dir` storage override, `--open` / `--demo-cart`, `F11`/`Alt+Enter` fullscreen, and `F12` PNG screenshots.
 
 ## Download Mirrors & Formats
 - **Setup Installer:** `reSlate-Setup-v__VER__-win-x64.exe` *(Signed Setup Wizard & silent CLI installer)*

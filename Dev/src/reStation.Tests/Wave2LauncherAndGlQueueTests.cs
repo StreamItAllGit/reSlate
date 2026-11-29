@@ -232,8 +232,8 @@ public sealed class Wave2LauncherAndGlQueueTests : IDisposable
         Assert.Contains("Test-SharedLibsCompilerSmoke", helpersScript, StringComparison.Ordinal);
         Assert.Contains("schemaVersion = 2", helpersScript, StringComparison.Ordinal);
         Assert.Contains("manifestType = \"standalone-app\"", helpersScript, StringComparison.Ordinal);
-        Assert.Contains("hostProtocolVersion = \"0.5.0\"", helpersScript, StringComparison.Ordinal);
-        Assert.Contains("minSuiteVersion = \"0.5.0\"", helpersScript, StringComparison.Ordinal);
+        Assert.Contains("hostProtocolVersion = \"0.7.0\"", helpersScript, StringComparison.Ordinal);
+        Assert.Contains("minSuiteVersion = \"0.7.0\"", helpersScript, StringComparison.Ordinal);
         Assert.Contains("suiteId = \"reEngine\"", helpersScript, StringComparison.Ordinal);
         Assert.Contains("engine.manifest.json", helpersScript, StringComparison.Ordinal);
         Assert.Contains("sdk-manifest.json", helpersScript, StringComparison.Ordinal);
@@ -248,14 +248,14 @@ public sealed class Wave2LauncherAndGlQueueTests : IDisposable
         Assert.Contains("System_ToggleFastForward", e2eScript, StringComparison.Ordinal);
         Assert.Contains("System_SkipCutscene", e2eScript, StringComparison.Ordinal);
 
-        Assert.Equal("0.3.3", File.ReadAllText(Path.Combine(devDir, "version.txt")).Trim());
+        Assert.Equal("0.4.0", File.ReadAllText(Path.Combine(devDir, "version.txt")).Trim());
         using JsonDocument appManifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(devDir, "app.manifest.json")));
-        Assert.Equal("0.3.3", appManifest.RootElement.GetProperty("version").GetString());
+        Assert.Equal("0.4.0", appManifest.RootElement.GetProperty("version").GetString());
         Assert.Equal("reslate", appManifest.RootElement.GetProperty("appId").GetString());
 
         using JsonDocument settingsExample = JsonDocument.Parse(File.ReadAllText(Path.Combine(devDir, "data", "settings.example.json")));
         Assert.Equal("reslate", settingsExample.RootElement.GetProperty("appId").GetString());
-        Assert.Equal("StreamItAll\\reEngine\\engines\\reSlate\\v0.3.3", settingsExample.RootElement.GetProperty("umbrellaSubpath").GetString());
+        Assert.Equal("StreamItAll\\reEngine\\engines\\reSlate\\v0.4.0", settingsExample.RootElement.GetProperty("umbrellaSubpath").GetString());
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public sealed class Wave2LauncherAndGlQueueTests : IDisposable
 
         using JsonDocument doc = JsonDocument.Parse(stdout);
         Assert.True(doc.RootElement.GetProperty("dryRun").GetBoolean());
-        Assert.Equal("0.3.3", doc.RootElement.GetProperty("version").GetString());
+        Assert.Equal("0.4.0", doc.RootElement.GetProperty("version").GetString());
         string runnerPath = doc.RootElement.GetProperty("sandboxRunner").GetString() ?? string.Empty;
         string siblingRunner = Path.GetFullPath(Path.Combine(devDir, "..", "..", "Foundation", "Dev", "tools", "run_sandbox_e2e.py"));
         if (File.Exists(siblingRunner))

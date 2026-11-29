@@ -8,6 +8,7 @@ using System.Buffers.Binary;
 using System.Text.Json;
 using reEngine.Core.Aot;
 using reStation.Contracts;
+using reStation.Core.Bringup;
 
 namespace reStation.Compiler;
 
@@ -28,7 +29,10 @@ public sealed record RecompCompilerOptions(
     public bool EmitCleanRoomOnly { get; init; }
     public bool CompileGeneratedDll { get; init; }
     public string? AotRecipePath { get; init; }
+    public string? PromoteProfilePath { get; init; }
+    public bool RequirePureStatic { get; init; }
     public string ExecutionTierMode { get; init; } = ReStationExecutionTierModes.Default;
+    public bool ExecutionTierExplicit { get; init; }
     public string? OutPackagePath { get; init; }
     public string? DataDir { get; init; }
     public string? ThinShellAssemblyName { get; init; }
@@ -43,14 +47,14 @@ public sealed class RecompCompilerPipeline
         "Usage: reStation.Compiler (--disc <image> | --gamedata-dir <dir> | --exe-path <exe>) " +
         "[--decomp-dir <dir>] [--functions-json <file>] --out-dir <dir> " +
         "--module-id <id> --serial <serialNumber> --title <title> [--version <semver>] " +
-        "[--execution-tier <mode>] [--aot-recipe <file>] [--emit-clean-room] [--out-package <file.recomp>] " +
-        "[--compile-dll | --compile-generated-dll [--data-dir <dir>]]";
+        "[--execution-tier <mode>] [--aot-recipe <file>] [--promote-profile <json>] [--require-pure-static] " +
+        "[--emit-clean-room] [--out-package <file.recomp>] [--compile-dll | --compile-generated-dll [--data-dir <dir>]]";
 
     private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {
         "--disc", "--gamedata-dir", "--exe-path", "--decomp-dir", "--functions-json",
         "--out-dir", "--module-id", "--serial", "--title", "--version",
-        "--aot-recipe", "--execution-tier", "--out-package", "--data-dir", "--thin-shell"
+        "--aot-recipe", "--promote-profile", "--execution-tier", "--out-package", "--data-dir", "--thin-shell"
     };
 
     public RecompCompilerPipeline(RecompCompilerOptions options) => Options = options ?? throw new ArgumentNullException(nameof(options));
@@ -65,6 +69,7 @@ public sealed class RecompCompilerPipeline
         bool compileDll = false;
         bool emitCleanRoom = false;
         bool compileGeneratedDll = false;
+        bool requirePureStatic = false;
 
         for (int i = 0; i < args.Count; i++)
         {
@@ -72,6 +77,7 @@ public sealed class RecompCompilerPipeline
             if (TryParseBoolFlag(flag, "--compile-dll", args, ref i, ref compileDll)) continue;
             if (TryParseBoolFlag(flag, "--emit-clean-room", args, ref i, ref emitCleanRoom)) continue;
             if (TryParseBoolFlag(flag, "--compile-generated-dll", args, ref i, ref compileGeneratedDll)) continue;
+            if (TryParseBoolFlag(flag, "--require-pure-static", args, ref i, ref requirePureStatic)) continue;
             if (!ValueFlags.Contains(flag)) throw new ArgumentException($"Unknown option '{flag}'. {UsageText}");
             if (i + 1 >= args.Count || string.IsNullOrWhiteSpace(args[i + 1])) throw new ArgumentException($"Option '{flag}' requires a value.");
             map[flag] = args[++i].Trim().Trim('"');
@@ -90,6 +96,7 @@ public sealed class RecompCompilerPipeline
         map.TryGetValue("--functions-json", out string? functionsJson);
         map.TryGetValue("--version", out string? version);
         map.TryGetValue("--aot-recipe", out string? aotRecipe);
+        map.TryGetValue("--promote-profile", out string? promoteProfile);
         map.TryGetValue("--execution-tier", out string? executionTier);
         map.TryGetValue("--out-package", out string? outPkg);
         map.TryGetValue("--data-dir", out string? dataDir);
@@ -107,6 +114,9 @@ public sealed class RecompCompilerPipeline
             EmitCleanRoomOnly = emitCleanRoom,
             CompileGeneratedDll = compileGeneratedDll,
             AotRecipePath = aotRecipe,
+            PromoteProfilePath = promoteProfile,
+            RequirePureStatic = requirePureStatic,
+            ExecutionTierExplicit = executionTier is not null,
             ExecutionTierMode = executionTier is null ? ReStationExecutionTierModes.Default : ReStationExecutionTierModes.Normalize(executionTier),
             OutPackagePath = outPkg,
             DataDir = dataDir,
@@ -120,6 +130,11 @@ public sealed class RecompCompilerPipeline
         ct.ThrowIfCancellationRequested();
         if (TryValidateInputs(out string? err))
             return new RecompCompileResult(false, string.Empty, Array.Empty<string>(), err!);
+        if (!PureStaticOverlayPromoter.TryPrepareOptions(Options, out BringupProfileDocument? promotedProfile, out string effectiveTier, out string? promoErr))
+            return new RecompCompileResult(false, string.Empty, Array.Empty<string>(), promoErr!);
+        RecompCompilerOptions effectiveOptions = string.Equals(effectiveTier, Options.ExecutionTierMode, StringComparison.Ordinal)
+            ? Options
+            : Options with { ExecutionTierMode = effectiveTier };
 
         AotRecipeSpec? inputRecipe = LoadOptionalRecipe(Options.AotRecipePath, out string? recipeErr);
         if (recipeErr is not null)
@@ -128,7 +143,7 @@ public sealed class RecompCompilerPipeline
         List<DiscoveredExe> exes;
         try
         {
-            exes = DiscExeLoader.Discover(Options, inputRecipe);
+            exes = DiscExeLoader.Discover(effectiveOptions, inputRecipe);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or FileNotFoundException or UnauthorizedAccessException)
         {
@@ -158,8 +173,9 @@ public sealed class RecompCompilerPipeline
                     return BinaryPrimitives.ReadUInt32LittleEndian(exe.Bytes.AsSpan(off, 4));
                 }
 
-                string? jsonPath = ExeScanHelpers.ResolveFunctionsJson(Options, exe);
-                IReadOnlyCollection<uint>? extraSeeds = exe.SeedEntryAddresses ?? SelectUniqueSeedsForExe(exe, exes, globalSeeds);
+                string? jsonPath = ExeScanHelpers.ResolveFunctionsJson(effectiveOptions, exe);
+                IReadOnlyCollection<uint>? extraSeeds = exe.SeedEntryAddresses
+                    ?? PureStaticOverlayPromoter.MergeSeedsForExe(exe, exes, globalSeeds, promotedProfile);
                 (List<GeneratedFnSpec> funcs, HashSet<uint> rdataTargets) = ExeScanHelpers.DiscoverFunctions(exe, ReadWord, jsonPath, extraSeeds);
                 uint verifiedTextStart = exe.Header.TextAddr;
                 int verifiedTextSize = 0;
@@ -204,20 +220,22 @@ public sealed class RecompCompilerPipeline
         string generatedCacheAsmName = inputRecipe?.GeneratedCacheAssemblyName is { Length: > 0 } customName
             ? customName
             : $"{Options.ModuleId}.Generated.dll";
-        AotRecipeSpec recipe = AotRecipeEmitter.BuildRecipe(Options, exes, specs, generatedCacheAsmName);
+        if ((promotedProfile is not null || effectiveOptions.RequirePureStatic) && !effectiveOptions.EmitCleanRoomOnly)
+            _ = PureStaticOverlayPromoter.EmitOverlayChunks(outDir, rootNamespace, specs, promotedProfile, emittedFiles);
+        AotRecipeSpec recipe = AotRecipeEmitter.BuildRecipe(effectiveOptions, exes, specs, generatedCacheAsmName);
         string recipePath = AotRecipeEmitter.WriteRecipeFile(outDir, recipe);
         emittedFiles.Add(recipePath);
 
         string manifestPath;
-        if (Options.EmitCleanRoomOnly)
+        if (effectiveOptions.EmitCleanRoomOnly)
         {
             string bootExe = specs.Count > 0 ? specs[0].RelativePath : string.Empty;
-            string entryAsm = !string.IsNullOrWhiteSpace(Options.ThinShellAssemblyName)
-                ? Path.GetFileName(Options.ThinShellAssemblyName)
+            string entryAsm = !string.IsNullOrWhiteSpace(effectiveOptions.ThinShellAssemblyName)
+                ? Path.GetFileName(effectiveOptions.ThinShellAssemblyName)
                 : generatedCacheAsmName;
             string moduleTypeName = $"{rootNamespace}.{pascalId}GameModule";
             manifestPath = ModuleManifestEmitter.EmitManifestFile(
-                outDir, Options, bootExe, entryAsm, moduleTypeName, ReStationEngineInfo.DefaultAotRecipePath);
+                outDir, effectiveOptions, bootExe, entryAsm, moduleTypeName, ReStationEngineInfo.DefaultAotRecipePath);
             emittedFiles.Add(manifestPath);
             if (!TryEmitCleanRoomPackageIfRequested(outDir, manifestPath, recipePath, out string? pkgErr))
                 return new RecompCompileResult(false, manifestPath, emittedFiles, pkgErr!);
@@ -225,7 +243,7 @@ public sealed class RecompCompilerPipeline
                 $"Emitted clean-room recipe ({totalFuncs} entrypoints, {exes.Count} EXE(s)) -> '{manifestPath}'.");
         }
 
-        emittedFiles.AddRange(ModuleManifestEmitter.EmitAll(outDir, Options, rootNamespace, pascalId, specs, out manifestPath, out string csprojPath, generatedCacheAsmName));
+        emittedFiles.AddRange(ModuleManifestEmitter.EmitAll(outDir, effectiveOptions, rootNamespace, pascalId, specs, out manifestPath, out string csprojPath, generatedCacheAsmName));
         string buildTargetName = Options.CompileGeneratedDll
             ? ModuleManifestEmitter.ResolveGeneratedAssemblySimpleName(generatedCacheAsmName, Options.ModuleId)
             : $"{Options.ModuleId}.recomp";
@@ -321,29 +339,8 @@ public sealed class RecompCompilerPipeline
             error = $"Functions manifest not found: '{Options.FunctionsJsonPath}'.";
         else if (!string.IsNullOrWhiteSpace(Options.AotRecipePath) && !File.Exists(Options.AotRecipePath))
             error = $"AOT recipe not found: '{Options.AotRecipePath}'.";
+        else if (!string.IsNullOrWhiteSpace(Options.PromoteProfilePath) && !File.Exists(Options.PromoteProfilePath))
+            error = $"Bringup profile not found: '{Options.PromoteProfilePath}'.";
         return error is not null;
-    }
-
-    private static IReadOnlyCollection<uint>? SelectUniqueSeedsForExe(
-        DiscoveredExe target,
-        IReadOnlyList<DiscoveredExe> allExes,
-        IReadOnlyCollection<uint>? globalSeeds)
-    {
-        if (globalSeeds is not { Count: > 0 }) return null;
-        if (allExes.Count <= 1) return globalSeeds;
-        var filtered = new List<uint>();
-        foreach (uint raw in globalSeeds)
-        {
-            uint addr = DiscExeLoader.CanonicalRam(raw);
-            if (addr < target.Header.TextAddr || addr >= target.Header.TextEnd) continue;
-            bool shared = false;
-            foreach (DiscoveredExe other in allExes)
-            {
-                if (ReferenceEquals(other, target)) continue;
-                if (addr >= other.Header.TextAddr && addr < other.Header.TextEnd) { shared = true; break; }
-            }
-            if (!shared) filtered.Add(addr);
-        }
-        return filtered.Count > 0 ? filtered : null;
     }
 }

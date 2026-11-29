@@ -1,11 +1,11 @@
 // @module: reStation.Installer.ReStationLegacyMigrationHelper
 // @purpose: Read-only v0.1.1 artifact detector, opt-in --migrate-legacy migrator (preserving data\rom\), and Standard 18 settings persistence.
-// @depends-on: System, System.Collections.Generic, System.IO, System.Linq, System.Text.Json, System.Text.Json.Nodes, System.Windows.Forms, Foundation.Core
+// @depends-on: System, System.Collections.Generic, System.IO, System.Linq, System.Runtime.InteropServices, System.Text.Json, System.Text.Json.Nodes, Foundation.Core
 // @exports: LegacyV011DetectionResult, LegacyMigrationResult, ReStationLegacyMigrationHelper
 
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Windows.Forms;
 using Foundation.Core;
 
 namespace reStation.Installer;
@@ -292,6 +292,9 @@ internal static class ReStationLegacyMigrationHelper
         return new LegacyMigrationResult(migratedSettings, preservedRoms, strandedPaths, cleaned, summary);
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+
     private static bool ShouldAllowCleanup(
         LegacyV011DetectionResult detected,
         bool silent,
@@ -303,13 +306,16 @@ internal static class ReStationLegacyMigrationHelper
                               !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FOUNDATION_SUPPRESS_MODALS"));
         if (!silent && !isolated && !suppressModals && OperatingSystem.IsWindows())
         {
-            DialogResult choice = MessageBox.Show(
+            const uint mbYesNo = 0x00000004;
+            const uint mbIconQuestion = 0x00000020;
+            const int idYes = 6;
+            int choice = MessageBoxW(
+                IntPtr.Zero,
                 $"Found {detected.StrandedFileCount} stranded v0.1.1 data file(s) and {detected.StrandedCrashFiles.Count} crash JSON(s).\n\n" +
                 $"Preserve your data\\rom\\ files into the v{ReStationInstallerTheme.Version} install and remove the stranded v0.1.1 artifacts?",
                 "reSlate — Human-Gated Legacy v0.1.1 Cleanup",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-            return choice == DialogResult.Yes;
+                mbYesNo | mbIconQuestion);
+            return choice == idYes;
         }
         return confirmCleanupFlag;
     }

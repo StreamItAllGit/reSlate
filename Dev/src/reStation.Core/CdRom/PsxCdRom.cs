@@ -26,6 +26,8 @@ public sealed partial class PsxCdRom : IDisposable
     private readonly Dictionary<string, FileStream> _openStreams = new(StringComparer.OrdinalIgnoreCase);
 
     private DiscManifest? _manifest;
+    private MultiDiscVolumeManifest? _multiDiscVolume;
+    private string _baseDataDir = string.Empty;
     private string _gameDataDir = string.Empty;
     private DiscFileEntry? _lastEntry;
     private FileStream? _primaryImageStream;
@@ -43,6 +45,8 @@ public sealed partial class PsxCdRom : IDisposable
     public long SectorsDelivered { get; private set; }
     public long XaSectorsDelivered { get; private set; }
     public byte Mode => _mode;
+    public int ActiveDiscIndex { get; private set; }
+    public int DiscCount { get; private set; } = 1;
 
     /// <summary>Rolling sectors/sec over the last virtual second (0 when idle > 1s).</summary>
     public double SectorsPerSec
@@ -68,6 +72,61 @@ public sealed partial class PsxCdRom : IDisposable
         _lastEntry = null;
         _manifest = manifest;
         _gameDataDir = gameDataDir ?? string.Empty;
+        ActiveDiscIndex = Math.Max(0, manifest.ActiveDiscIndex);
+        DiscCount = Math.Max(1, manifest.DiscCount);
+    }
+
+    public void SetMultiDiscVolume(MultiDiscVolumeManifest volume, string baseDataDir)
+    {
+        _multiDiscVolume = volume ?? throw new ArgumentNullException(nameof(volume));
+        _baseDataDir = baseDataDir ?? string.Empty;
+        ActiveDiscIndex = Math.Max(0, volume.ActiveDiscIndex);
+        DiscCount = Math.Max(1, Math.Max(volume.DiscCount, volume.Discs.Count));
+    }
+
+    /// <summary>Hot-swaps the active virtual disc without user prompts, resetting stream/CD-DA queues cleanly.</summary>
+    public bool SwitchDisc(int discIndex)
+    {
+        if (_multiDiscVolume is null || string.IsNullOrWhiteSpace(_baseDataDir))
+            return false;
+        if (!MultiDiscVolumeManager.TryResolveDiscManifest(_multiDiscVolume, _baseDataDir, discIndex, out DiscManifest? nextManifest, out string discGameDataDir) ||
+            nextManifest is null)
+            return false;
+
+        PauseOrStopPlayback(isStop: true);
+        _seekLba = 150U;
+        _paramFifo.Clear();
+        _respFifo.Clear();
+        _pendingIrqs.Clear();
+        _driveSectorUnlatched = false;
+        _sectorCursor = _sectorLen = 0;
+
+        SetManifest(nextManifest, discGameDataDir);
+        _cpu.ApplySwitchedDisc(nextManifest, discGameDataDir);
+        ActiveDiscIndex = discIndex;
+        DiscCount = Math.Max(1, Math.Max(_multiDiscVolume.DiscCount, _multiDiscVolume.Discs.Count));
+        _multiDiscVolume.ActiveDiscIndex = discIndex;
+        _multiDiscVolume.Save(_baseDataDir);
+        return true;
+    }
+
+    /// <summary>Automatically switches to whichever virtual volume disc holds <paramref name="relativeFile"/> (0 swap prompts).</summary>
+    public bool TryAutoSwitchDiscForFile(string relativeFile)
+    {
+        if (string.IsNullOrWhiteSpace(relativeFile)) return false;
+        if (_manifest?.FindByName(relativeFile) is not null) return true;
+        if (_multiDiscVolume is null || string.IsNullOrWhiteSpace(_baseDataDir)) return false;
+
+        foreach (MultiDiscEntry entry in _multiDiscVolume.Discs)
+        {
+            if (entry.DiscIndex == ActiveDiscIndex) continue;
+            if (MultiDiscVolumeManager.TryResolveDiscManifest(_multiDiscVolume, _baseDataDir, entry.DiscIndex, out DiscManifest? cand, out _) &&
+                cand?.FindByName(relativeFile) is not null)
+            {
+                return SwitchDisc(entry.DiscIndex);
+            }
+        }
+        return false;
     }
 
     public long GetNextWakeCycle()
@@ -75,6 +134,7 @@ public sealed partial class PsxCdRom : IDisposable
         long next = long.MaxValue;
         if (_pendingIrqs.Count > 0 && _irqFlag == 0) next = _nextIrqCycle;
         if (_reading && _irqFlag == 0 && _nextReadCycle < next) next = _nextReadCycle;
+        if (_cddaPlaying && _nextCddaCycle < next) next = _nextCddaCycle;
         return next;
     }
 
@@ -90,6 +150,11 @@ public sealed partial class PsxCdRom : IDisposable
             _nextIrqCycle = totalCycles + 256;
             if ((_irqMask & _irqFlag) != 0) _cpu.TimersAndDma.RaiseIrq(PsxIrq.CdRom);
             return;
+        }
+
+        if (_cddaPlaying && totalCycles >= _nextCddaCycle)
+        {
+            TickCdda(totalCycles);
         }
 
         if (_reading && _irqFlag == 0 && totalCycles >= _nextReadCycle)
@@ -171,20 +236,25 @@ public sealed partial class PsxCdRom : IDisposable
         {
             case 0x01 or 0x07 or 0x1C: QueueIrq(0x03, new[] { BuildStat() }); break;
             case 0x02: _seekLba = BcdToLba(p0, p1, p2); QueueIrq(0x03, new[] { BuildStat() }); break;
+            case 0x03:
+                StartCddaPlayback(p0);
+                QueueIrq(0x03, new[] { BuildStat() });
+                break;
             case 0x06 or 0x1B:
+                _cddaPlaying = false;
+                _nextCddaCycle = long.MaxValue;
                 _reading = true;
                 _lastLatencyCycles = PsxCdRomTiming.ComputeReadLatencyCycles(_mode, (_mode & PsxCdRomTiming.ModeXaAdpcm) != 0, (_mode & PsxCdRomTiming.ModeWholeSector) != 0, _cpu.Settings.ShouldFastLoadData);
                 _nextReadCycle = _cpu.TotalCycles + _lastLatencyCycles;
                 QueueIrq(0x03, new[] { BuildStat() });
                 break;
             case 0x08 or 0x09:
-                _reading = false;
-                if (cmd == 0x08) _cpu.Spu.ResetXaState();
+                PauseOrStopPlayback(cmd == 0x08);
                 QueueIrq(0x03, new[] { BuildStat() });
                 QueueIrq(0x02, new[] { BuildStat() });
                 break;
             case 0x0A or 0x1E:
-                if (cmd == 0x0A) { _mode = 0; _reading = false; }
+                if (cmd == 0x0A) { _mode = 0; PauseOrStopPlayback(isStop: true); }
                 QueueIrq(0x03, new[] { BuildStat() });
                 QueueIrq(0x02, new[] { BuildStat() });
                 break;
@@ -198,9 +268,10 @@ public sealed partial class PsxCdRom : IDisposable
                 QueueIrq(0x03, new[] { lm, ls, lf, _mode, _filterFile, _filterChannel, _driveSectorBuf[6], _driveSectorBuf[7] });
                 break;
             case 0x11:
-                LbaToBcd(_seekLba, out byte pm, out byte ps, out byte pf);
-                QueueIrq(0x03, new byte[] { 0x01, 0x01, pm, ps, pf, pm, ps, pf });
+                QueueIrq(0x03, BuildGetlocPResponse());
                 break;
+            case 0x13: HandleGetTn(); break;
+            case 0x14: HandleGetTd(p0); break;
             case 0x15 or 0x16: QueueIrq(0x03, new[] { BuildStat() }); QueueIrq(0x02, new[] { BuildStat() }); break;
             case 0x19:
                 QueueIrq(0x03, p0 == 0x20 ? new byte[] { 0x95, 0x05, 0x16, 0xC1 } : new[] { BuildStat() });
@@ -232,7 +303,7 @@ public sealed partial class PsxCdRom : IDisposable
         _pendingIrqs.Enqueue((irq, resp));
     }
 
-    private byte BuildStat() => (byte)(0x02 | (_reading ? 0x20 : 0));
+    private byte BuildStat() => (byte)(0x02 | (_reading ? 0x20 : 0) | (_cddaPlaying ? 0x80 : 0));
 
     public void Dispose() => CloseStreams();
 }

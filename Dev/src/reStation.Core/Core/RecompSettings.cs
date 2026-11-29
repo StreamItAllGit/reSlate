@@ -19,6 +19,22 @@ public enum ControlMode { ModernWasdMouse, ClassicTank }
 /// <summary>Presentation cadence (<c>frameRateMode</c>: original | enhanced).</summary>
 public enum FrameRateMode { Original, Enhanced }
 
+/// <summary>Canonical controller port device mode identifiers (<c>padPort1Type</c>, <c>padPort2Type</c>).</summary>
+public static class PsxPadTypes
+{
+    public const string None = "none";
+    public const string Digital = "digital";
+    public const string AnalogDualStick = "analogDualStick";
+
+    public static string Normalize(string? raw, string fallback = AnalogDualStick) => (raw?.Trim().ToLowerInvariant()) switch
+    {
+        "none" or "off" or "disconnected" => None,
+        "digital" or "pad" => Digital,
+        "analogdualstick" or "analog_dual_stick" or "analog" or "dualshock" => AnalogDualStick,
+        _ => fallback
+    };
+}
+
 /// <summary>Persisted reSlate runtime settings (config/settings.json, schemaVersion 1).</summary>
 public sealed class RecompSettings
 {
@@ -57,6 +73,10 @@ public sealed class RecompSettings
     [JsonPropertyName("mouseSensitivity")] public double MouseSensitivity { get; set; } = 1.0;
     [JsonPropertyName("shouldFastLoadData")] public bool ShouldFastLoadData { get; set; } = true;
     [JsonPropertyName("masterVolume")] public double MasterVolume { get; set; } = 0.85;
+    [JsonPropertyName("cddaVolume")] public double CddaVolume { get; set; } = 1.0;
+    [JsonPropertyName("isRumbleEnabled")] public bool IsRumbleEnabled { get; set; } = true;
+    [JsonPropertyName("padPort1Type")] public string PadPort1Type { get; set; } = PsxPadTypes.AnalogDualStick;
+    [JsonPropertyName("padPort2Type")] public string PadPort2Type { get; set; } = PsxPadTypes.None;
     [JsonPropertyName("lastDiscPath")] public string? LastDiscPath { get; set; }
     [JsonPropertyName("lastModulePath")] public string? LastModulePath { get; set; }
     [JsonPropertyName("isFpsOverlayEnabled")] public bool IsFpsOverlayEnabled { get; set; }
@@ -107,6 +127,9 @@ public sealed class RecompSettings
         ExecutionTierMode = ReStationExecutionTierModes.Normalize(ExecutionTierMode);
         MouseSensitivity = double.IsFinite(MouseSensitivity) ? Math.Clamp(MouseSensitivity, 0.1, 10.0) : 1.0;
         MasterVolume = double.IsFinite(MasterVolume) ? Math.Clamp(MasterVolume, 0.0, 1.0) : 0.85;
+        CddaVolume = double.IsFinite(CddaVolume) ? Math.Clamp(CddaVolume, 0.0, 1.0) : 1.0;
+        PadPort1Type = PsxPadTypes.Normalize(PadPort1Type, PsxPadTypes.AnalogDualStick);
+        PadPort2Type = PsxPadTypes.Normalize(PadPort2Type, PsxPadTypes.None);
         TargetFps = TargetFps <= 0 ? 0 : Math.Clamp(TargetFps, 30, 500);
         if (!Enum.IsDefined(InputProfileMode)) InputProfileMode = InputProfileMode.PerGameModern;
         KeyBindings ??= new KeyBindingsConfig();

@@ -14,7 +14,7 @@ internal static class ReStationInstallerTheme
     public const string EngineId = "reSlate";
     public const string LegacyEngineId = "reStation";
     public const string AppId = "reslate";
-    public const string Version = "0.3.3";
+    public const string Version = "0.4.0";
     public const string Publisher = "StreamItAll";
     public const string StudioName = "StreamItAll";
     public const string SuiteId = "reEngine";

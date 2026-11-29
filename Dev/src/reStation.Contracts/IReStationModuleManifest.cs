@@ -20,9 +20,9 @@ public static class ReStationEngineInfo
     /// <summary>reEngine side-by-side engine identifier.</summary>
     public const string EngineId = "reSlate";
     /// <summary>Current engine SemVer.</summary>
-    public const string Version = "0.3.3";
+    public const string Version = "0.4.0";
     /// <summary>Compatible engine track advertised to reEngine.</summary>
-    public const string CompatibleEngineTrack = "0.3.x";
+    public const string CompatibleEngineTrack = "0.4.x";
     /// <summary>Foundation.Retro platform identifier.</summary>
     public const string PlatformId = "ps1";
     /// <summary>Default gitignored user media preload directory relative to the module root.</summary>
@@ -30,7 +30,7 @@ public static class ReStationEngineInfo
     /// <summary>Default relative AOT recipe file embedded in .recomp packages.</summary>
     public const string DefaultAotRecipePath = "aot-recipe.json";
     /// <summary>Engine tracks supported by this host release (primary track first).</summary>
-    public static IReadOnlyList<string> SupportedEngineTracks { get; } = ["0.3.x", "0.2.x", "0.1.x"];
+    public static IReadOnlyList<string> SupportedEngineTracks { get; } = ["0.4.x", "0.3.x", "0.2.x", "0.1.x"];
 }
 
 /// <summary>PS1-specific extension of <see cref="IRecompModuleManifest"/> describing a dynamically loaded .recomp game module.</summary>

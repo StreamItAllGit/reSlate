@@ -23,7 +23,7 @@ internal sealed class FirstRunMediaGateView
 
     private readonly PixelOverlayCanvas _canvas = new(CanvasWidth, CanvasHeight);
 
-    public string StatusMessage { get; set; } = "Provide a SlateOne disc image (.cue / .bin / .iso / .chd / .7z / .zip) or place it in data\\rom\\.";
+    public string StatusMessage { get; set; } = "Provide a SlateOne disc image or place it in data\\rom\\ to launch.";
     public bool StatusIsError { get; set; }
     public bool HoverDisc { get; set; }
     public bool HoverModule { get; set; }
@@ -55,7 +55,7 @@ internal sealed class FirstRunMediaGateView
         UiPaint.Text(_canvas, 210, 144, "First-Run Media Verification", UiPaint.TextPrimary, 3);
         UiPaint.Text(_canvas, 210, 188, "Zero copyrighted game assets are bundled with reSlate.", UiPaint.Muted);
         UiPaint.Text(_canvas, 210, 214, manifest is null
-            ? "Select a .recomp game module and your verified SlateOne disc image to continue."
+            ? "Select a .recomp module and your disc image to verify & launch."
             : $"Provide your verified disc image for {manifest.DisplayName} (or preload in {manifest.PreloadRomDir}).", UiPaint.Muted);
 
         UiPaint.BorderRect(_canvas, DropZone, new RgbaColor(0x10, 0x12, 0x18), UiPaint.Border);

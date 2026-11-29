@@ -8,7 +8,7 @@ using Foundation.Core;
 
 namespace reStation.Core.Audio;
 
-public sealed class PsxSpu
+public sealed partial class PsxSpu
 {
     public const int SampleRate = 44_100;
     public const int VoiceCount = 24;
@@ -203,139 +203,6 @@ public sealed class PsxSpu
         return discard;
     }
 
-    /// <summary>
-    /// Decimates buffered <see cref="Output"/> audio and trims excess pending XA frames after a <paramref name="multiplier"/>
-    /// Fast-Forward burst (<c>2x..4x</c>) so host playback stays near real-time with <c>XaDrops == 0</c>.
-    /// </summary>
-    public int ResampleOrTrimFastForwardAudio(double multiplier)
-    {
-        double mult = double.IsFinite(multiplier) ? Math.Clamp(multiplier, 1.0, 4.0) : 2.0;
-        _ = DiscardExcessXaFramesForFastForward(Math.Max(9408, XaQueueCapacityFrames / 2));
-        if (mult <= 1.0) return 0;
-
-        int evenSamples = Output.BufferedSamples & ~1;
-        int totalFrames = evenSamples / 2;
-        if (totalFrames <= 1) return 0;
-
-        _ffScratch ??= new float[RingCapacitySamples];
-        int readCount = Math.Min(evenSamples, _ffScratch.Length) & ~1;
-        int got = Output.Read(_ffScratch.AsSpan(0, readCount));
-        int readFrames = got / 2;
-        if (readFrames <= 0) return 0;
-
-        int targetFrames = IsFastForwardDecimationActive
-            ? Math.Min(readFrames, 1470)
-            : Math.Clamp((int)Math.Round(readFrames / mult), 1, 1470);
-        if (targetFrames >= readFrames)
-        {
-            _ = Output.Write(_ffScratch.AsSpan(0, readFrames * 2));
-            return 0;
-        }
-
-        double step = readFrames / (double)targetFrames;
-        for (int i = 0; i < targetFrames; i++)
-        {
-            int srcIdx = Math.Min(readFrames - 1, (int)(i * step)) * 2;
-            _ffScratch[i * 2] = _ffScratch[srcIdx];
-            _ffScratch[i * 2 + 1] = _ffScratch[srcIdx + 1];
-        }
-        _ = Output.Write(_ffScratch.AsSpan(0, targetFrames * 2));
-        return readFrames - targetFrames;
-    }
-
-    /// <summary>Advances one 44.1 kHz sample tick: steps envelopes, mixes voices + XA, and writes one stereo frame.</summary>
-    public void TickSample()
-    {
-        int mixL = 0, mixR = 0, active = 0;
-        for (int v = 0; v < VoiceCount; v++)
-        {
-            SpuVoice voice = _voices[v];
-            if (!voice.Active) continue;
-            bool endedBefore = voice.ReachedEnd;
-            voice.StepSample(Ram, out int vl, out int vr);
-            mixL += vl;
-            mixR += vr;
-            if (!endedBefore && voice.ReachedEnd) _endx |= 1U << v;
-            if (voice.Active) active++;
-        }
-        ActiveVoiceCount = active;
-
-        ushort cnt = _regs[0x1AA >> 1];
-        bool spuEnabled = (cnt & 0x8000) != 0;
-        bool voicesUnmuted = (cnt & 0x4000) != 0;
-        bool cdEnabled = (cnt & 0x0001) != 0;
-        if (!spuEnabled || !voicesUnmuted) { mixL = 0; mixR = 0; }
-
-        double cdScaleL = _cdScaleL;
-        double cdScaleR = _cdScaleR;
-        bool cdAudible = spuEnabled && cdEnabled && (cdScaleL != 0.0 || cdScaleR != 0.0);
-        bool carriesXa = false;
-        if (_xaCount > 0)
-        {
-            int slot = _xaHead * 2;
-            short rawL = _xaQueue[slot];
-            short rawR = _xaQueue[slot + 1];
-            _xaHead = (_xaHead + 1) % XaQueueCapacityFrames;
-            _xaCount--;
-            if (cdAudible)
-            {
-                _lastXaL = rawL;
-                _lastXaR = rawR;
-                _xaRampLeft = XaRampFrames;
-                mixL += ScaleSample(rawL, cdScaleL);
-                mixR += ScaleSample(rawR, cdScaleR);
-                carriesXa = true;
-            }
-            else
-            {
-                _xaRampLeft = 0;
-                _lastXaL = _lastXaR = 0;
-            }
-        }
-        else if (_xaRampLeft > 0)
-        {
-            if (cdAudible)
-            {
-                // Zero-ramp underrun guard: fade the last XA sample to silence instead of stepping to 0 (no pop/click).
-                _xaRampLeft--;
-                mixL += ScaleSample(_lastXaL * _xaRampLeft / XaRampFrames, cdScaleL);
-                mixR += ScaleSample(_lastXaR * _xaRampLeft / XaRampFrames, cdScaleR);
-                if (_xaRampLeft == 0) _lastXaL = _lastXaR = 0;
-            }
-            else
-            {
-                _xaRampLeft = 0;
-                _lastXaL = _lastXaR = 0;
-            }
-        }
-
-        if (!spuEnabled) { mixL = 0; mixR = 0; }
-        else
-        {
-            mixL = ScaleSample(mixL, _mainScaleL);
-            mixR = ScaleSample(mixR, _mainScaleR);
-        }
-
-        double vol = Settings.MasterVolume;
-        _frame[0] = (short)Math.Clamp((int)(mixL * vol), short.MinValue, short.MaxValue);
-        _frame[1] = (short)Math.Clamp((int)(mixR * vol), short.MinValue, short.MaxValue);
-        if (IsFastForwardDecimationActive)
-        {
-            double mult = _fastForwardOverride.HasValue
-                ? _fastForwardMultiplierOverride
-                : NormalizeFastForwardMultiplier(Settings.FastForwardMultiplier, 2.0);
-            _ffSampleAccum += 1.0;
-            if (_ffSampleAccum + 1e-9 < mult) return;
-            _ffSampleAccum -= mult;
-            EnsureFastForwardOutputRoom();
-        }
-        if (Output.Write(_frame) < 2)
-        {
-            Interlocked.Increment(ref _outputOverflows);
-            if (carriesXa) Interlocked.Increment(ref _xaDrops);
-        }
-    }
-
     /// <summary>Renders <paramref name="stereoFrames"/> consecutive sample ticks.</summary>
     public void RenderFrames(int stereoFrames)
     {
@@ -370,6 +237,7 @@ public sealed class PsxSpu
         }
         _xaDecoder.ReadState(r);
         _xaHead = _xaCount = 0;
+        _cddaHead = _cddaCount = 0;
         _xaRampLeft = 0;
         _lastXaL = _lastXaR = 0;
         _ffSampleAccum = 0.0;

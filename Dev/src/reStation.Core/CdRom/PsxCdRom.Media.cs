@@ -157,6 +157,7 @@ public sealed partial class PsxCdRom
         _driveSectorStartOffset = r.ReadInt32(); _driveSectorLen = r.ReadInt32(); _sectorCursor = r.ReadInt32(); _sectorStartOffset = r.ReadInt32(); _sectorLen = r.ReadInt32();
         _nextReadCycle = r.ReadInt64(); _nextIrqCycle = r.ReadInt64();
         r.BaseStream.ReadExactly(_driveSectorBuf); r.BaseStream.ReadExactly(_dataFifoBuf);
+        _cddaPlaying = false; _nextCddaCycle = long.MaxValue;
         _paramFifo.Clear(); _respFifo.Clear(); _pendingIrqs.Clear(); _sectorDeliveryCycles.Clear();
     }
 

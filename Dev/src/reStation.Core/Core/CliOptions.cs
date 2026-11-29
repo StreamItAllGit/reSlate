@@ -17,13 +17,16 @@ public sealed class CliOptions
 
     public const string HelpText =
         "reSlate v" + ReStationEngineInfo.Version + " \u2014 PS1 static recompilation engine\n" +
-        "Usage: reSlate.exe [--module <module.recomp.json>] [--disc <image> | --preload-media <path>] [options]\n" +
+        "Usage: reSlate.exe [<path>] [--module <module.recomp.json>] [--disc <image> | --open <path> | --rom <path> | --preload-media <path>] [options]\n" +
         "  --preload-media <path>      Preload optical image/archive fallback when --disc is omitted\n" +
+        "  --demo-cart                 Launch built-in clean-room synthetic bringup cart (zero retail assets)\n" +
         "  --wait                      Wait for engine completion when launched synchronously\n" +
-        "  --backend opengl|vulkan|parallelCpu|software  --require-backend <id>  --scale 1|2|4|8\n" +
-        "  --aspect-mode <nativePar|fourByThree|squareInteger|nativeFit|horPlus16By9>\n" +
-        "  --hd-packs [on|off]  --fast-forward [on|off]\n" +
+        "  --backend opengl|vulkan|parallelCpu|software  --require-backend [<id>]  --scale 1|2|4|8\n" +
+        "  --aspect-mode <nativePar|fourByThree|squareInteger|nativeFit|horPlus16By9>  --overscan <px|t,b,l,r>\n" +
+        "  --fullscreen | --window  --hd-packs [on|off]  --fast-forward [on|off]\n" +
         "  --fps-mode original|enhanced  --target-fps <n|unlocked>  --vsync [on|off]  --no-vsync\n" +
+        "  --audio-driver <auto|sdl3|null>  --rumble [on|off] | --no-rumble  --cdda-volume <0..1>\n" +
+        "  --pad1-type <none|digital|analogDualStick>  --pad2-type <none|digital|analogDualStick>\n" +
         "  --frames <n>  --execution-tier <mode>  --dump-screenshot <png>  --dump-audio <wav>\n" +
         "  --data-dir <dir>  --config <path>  --log-dir <dir>  --save-dir <dir>  --fixture <path>\n" +
         "  --port <n>  --automation-port <n>  --automation-token <tok>  --jit-bringup  --force-zero-rwx\n" +
@@ -33,7 +36,18 @@ public sealed class CliOptions
     public IReadOnlyList<string> RawArgs { get; private init; } = Array.Empty<string>();
     public string? ModulePath { get; private init; }
     public string? DiscPath { get; private init; }
+    public string? OpenPath { get; private init; }
+    public string? RomPath { get; private init; }
     public string? PreloadMediaPath { get; private init; }
+    public bool DemoCart { get; private init; }
+    public bool? Fullscreen { get; private init; }
+    public HostOverscanCrop? OverscanCrop { get; private init; }
+    public string? AudioDriver { get; private init; }
+    public bool RequireBackendFlag { get; private init; }
+    public bool? Rumble { get; private init; }
+    public double? CddaVolume { get; private init; }
+    public string? PadPort1Type { get; private init; }
+    public string? PadPort2Type { get; private init; }
     public string? AspectMode { get; private init; }
     public bool? HdPacks { get; private init; }
     public bool? FastForward { get; private init; }
@@ -82,13 +96,18 @@ public sealed class CliOptions
     public static CliOptions Parse(IReadOnlyList<string> args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        string? module = null, disc = null, preloadMedia = null, aspectMode = null, backend = null, requireBackend = null;
+        string? module = null, disc = null, openPath = null, romPath = null, preloadMedia = null;
+        string? aspectMode = null, backend = null, requireBackend = null, audioDriver = null;
+        string? pad1Type = null, pad2Type = null;
         string? dump = null, dumpAudio = null, data = null, config = null, log = null, saveDir = null;
         string? fixture = null, profilePath = null, reEngineDir = null, suiteDir = null;
         string? executionTier = null, automationToken = null;
         int? scale = null, targetFps = null, frames = null, port = null, automationPort = null;
+        double? cddaVolume = null;
+        HostOverscanCrop? overscan = null;
         FrameRateMode? fpsMode = null;
-        bool? vsync = null, hdPacks = null, fastForward = null;
+        bool? vsync = null, hdPacks = null, fastForward = null, fullscreen = null, rumble = null;
+        bool demoCart = false, requireBackendFlag = false;
         bool trayOnly = false, dryRun = false, verify = false, openSettings = false, enableLogs = false;
         bool showFps = false, jitBringup = false, forceZeroRwx = false, shouldWait = false;
         bool runDoctor = false, showVersion = false, help = false;
@@ -101,9 +120,31 @@ public sealed class CliOptions
             {
                 case "--module": module = NextValue(args, ref i, key, inline); break;
                 case "--disc": disc = NextValue(args, ref i, key, inline); break;
+                case "--open":
+                    openPath = NextValidatedPath(args, ref i, key, inline);
+                    AssignOpenPath(openPath, ref module, ref disc);
+                    break;
+                case "--rom":
+                    romPath = NextValidatedPath(args, ref i, key, inline);
+                    disc ??= romPath;
+                    break;
                 case "--preload-media": preloadMedia = NextValidatedPath(args, ref i, key, inline); break;
+                case "--demo-cart": demoCart = true; break;
+                case "--fullscreen": fullscreen = true; break;
+                case "--window": fullscreen = false; break;
+                case "--overscan": overscan = ParseOverscan(NextValue(args, ref i, key, inline)); break;
+                case "--audio-driver": audioDriver = NextValue(args, ref i, key, inline).Trim().ToLowerInvariant(); break;
+                case "--rumble": rumble = ParseOptionalBoolFlag(args, ref i, key, inline); break;
+                case "--no-rumble": rumble = false; break;
+                case "--cdda-volume": cddaVolume = ParseNormalizedDouble(NextValue(args, ref i, key, inline), key); break;
+                case "--pad1-type": pad1Type = ParsePadType(NextValue(args, ref i, key, inline), key); break;
+                case "--pad2-type": pad2Type = ParsePadType(NextValue(args, ref i, key, inline), key); break;
                 case "--backend": backend = NormalizeBackend(NextValue(args, ref i, key, inline), key); break;
-                case "--require-backend": requireBackend = NormalizeBackend(NextValue(args, ref i, key, inline), key); break;
+                case "--require-backend":
+                    requireBackendFlag = true;
+                    if (inline is not null || (i + 1 < args.Count && !args[i + 1].Trim().StartsWith('-')))
+                        requireBackend = NormalizeBackend(NextValue(args, ref i, key, inline), key);
+                    break;
                 case "--aspect-mode":
                     string rawAspect = NextValue(args, ref i, key, inline);
                     if (!HostAspectRatioModeCodec.TryParseStrict(rawAspect, out HostAspectRatioMode parsedAspect))
@@ -178,13 +219,26 @@ public sealed class CliOptions
                 case "--wait": shouldWait = true; break;
                 case "--version": showVersion = true; break;
                 case "--help" or "-h" or "/?": help = true; break;
-                default: throw new ArgumentException($"Unknown option '{raw}'. Pass --help for usage.");
+                default:
+                    if (!raw.StartsWith('-') && openPath is null && raw.IndexOfAny(Path.GetInvalidPathChars()) < 0 && !raw.Contains('\0'))
+                    {
+                        openPath = raw.Trim('"');
+                        AssignOpenPath(openPath, ref module, ref disc);
+                        break;
+                    }
+                    throw new ArgumentException($"Unknown option '{raw}'. Pass --help for usage.");
             }
         }
 
+        if (requireBackendFlag && requireBackend is null && backend is not null)
+            requireBackend = backend;
+
         return new CliOptions
         {
-            RawArgs = args.ToArray(), ModulePath = module, DiscPath = disc, PreloadMediaPath = preloadMedia,
+            RawArgs = args.ToArray(), ModulePath = module, DiscPath = disc, OpenPath = openPath, RomPath = romPath,
+            PreloadMediaPath = preloadMedia, DemoCart = demoCart, Fullscreen = fullscreen, OverscanCrop = overscan,
+            AudioDriver = audioDriver, RequireBackendFlag = requireBackendFlag, Rumble = rumble,
+            CddaVolume = cddaVolume, PadPort1Type = pad1Type, PadPort2Type = pad2Type,
             AspectMode = aspectMode, HdPacks = hdPacks, FastForward = fastForward,
             ShouldWait = shouldWait, BackendId = backend, RequireBackendId = requireBackend,
             ResolutionScale = scale, FpsMode = fpsMode, TargetFps = targetFps, Vsync = vsync, MaxFrames = frames,
@@ -212,6 +266,12 @@ public sealed class CliOptions
         if (FpsMode is { } mode) settings.FrameRateMode = mode;
         if (TargetFps is { } fps) settings.TargetFps = fps;
         if (Vsync is { } vs) settings.IsVsyncEnabled = vs;
+        if (Fullscreen is { } fs) settings.IsFullscreen = fs;
+        if (OverscanCrop is { } crop) settings.OverscanCropPx = crop;
+        if (Rumble is { } rmb) settings.IsRumbleEnabled = rmb;
+        if (CddaVolume is { } cddaVol) settings.CddaVolume = cddaVol;
+        if (PadPort1Type is not null) settings.PadPort1Type = PadPort1Type;
+        if (PadPort2Type is not null) settings.PadPort2Type = PadPort2Type;
         if (AspectMode is not null) settings.AspectRatioMode = AspectMode;
         if (HdPacks is { } hd) settings.IsHdTexturePackEnabled = hd;
         if (FastForward is { } ff) settings.IsFastForwardEnabled = ff;
@@ -222,6 +282,49 @@ public sealed class CliOptions
         if (EnableLogs || !string.IsNullOrWhiteSpace(LogDir)) settings.ShouldEnableRuntimeLogs = true;
         settings.Clamp();
     }
+
+    private static void AssignOpenPath(string path, ref string? module, ref string? disc)
+    {
+        if (path.EndsWith(".recomp", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith("module.recomp.json", StringComparison.OrdinalIgnoreCase))
+            module ??= path;
+        else
+            disc ??= path;
+    }
+
+    private static HostOverscanCrop ParseOverscan(string raw)
+    {
+        string[] parts = raw.Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length == 1)
+        {
+            int px = Math.Clamp(ParseInt(parts[0], "--overscan"), 0, 32);
+            return new HostOverscanCrop(px, px, px, px);
+        }
+        if (parts.Length == 4)
+        {
+            return new HostOverscanCrop(
+                Math.Clamp(ParseInt(parts[0], "--overscan"), 0, 32),
+                Math.Clamp(ParseInt(parts[1], "--overscan"), 0, 32),
+                Math.Clamp(ParseInt(parts[2], "--overscan"), 0, 32),
+                Math.Clamp(ParseInt(parts[3], "--overscan"), 0, 32));
+        }
+        throw new ArgumentException($"Option '--overscan' expects <px> or <top,bottom,left,right>, got '{raw}'.");
+    }
+
+    private static double ParseNormalizedDouble(string raw, string flag)
+    {
+        if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double val) || !double.IsFinite(val))
+            throw new ArgumentException($"Option '{flag}' expects a finite number, got '{raw}'.");
+        return Math.Clamp(val, 0.0, 1.0);
+    }
+
+    private static string ParsePadType(string raw, string flag) => (raw.Trim().ToLowerInvariant()) switch
+    {
+        "none" or "off" or "disconnected" => PsxPadTypes.None,
+        "digital" or "pad" => PsxPadTypes.Digital,
+        "analogdualstick" or "analog_dual_stick" or "analog" or "dualshock" => PsxPadTypes.AnalogDualStick,
+        _ => throw new ArgumentException($"Unknown {flag} '{raw}'; expected none, digital, or analogDualStick.")
+    };
 
     private static string NormalizeBackend(string raw, string flagName) => raw.Trim().ToLowerInvariant() switch
     {

@@ -72,7 +72,7 @@ internal sealed partial class ReStationHost
         QuickSaveProvider?.CaptureQuickSaveChunks(chunks);
         QuickSaveManager.SaveToFileWithTrailer(
             _cpu,
-            QuickSaveManager.GetSlotPath(_dataDirectory, ModuleManifest.ModuleId, slot),
+            QuickSaveManager.GetSlotPath(_dataDirectory, ModuleManifest.ModuleId, slot, _cpu.SaveDirectory),
             ModuleManifest.ModuleId,
             chunks,
             _logger);
@@ -81,7 +81,7 @@ internal sealed partial class ReStationHost
     /// <summary>Requests a quick-load at the next frame boundary (unwinds lifted code when booted).</summary>
     public bool RequestQuickLoad(int slot)
     {
-        string slotPath = QuickSaveManager.GetSlotPath(_dataDirectory, ModuleManifest.ModuleId, slot);
+        string slotPath = QuickSaveManager.GetSlotPath(_dataDirectory, ModuleManifest.ModuleId, slot, _cpu.SaveDirectory);
         if (!File.Exists(slotPath))
         {
             _logger.Warn("SAVE", $"Quick-load slot {slot} unavailable (file missing: '{slotPath}').");
@@ -100,7 +100,7 @@ internal sealed partial class ReStationHost
     {
         try
         {
-            QuickSaveLoadResult result = QuickSaveManager.LoadFromFile(_cpu, QuickSaveManager.GetSlotPath(_dataDirectory, ModuleManifest.ModuleId, slot), _logger);
+            QuickSaveLoadResult result = QuickSaveManager.LoadFromFile(_cpu, QuickSaveManager.GetSlotPath(_dataDirectory, ModuleManifest.ModuleId, slot, _cpu.SaveDirectory), _logger);
             if (result.Success)
                 QuickSaveProvider?.OnQuickSaveLoaded(result.RstxChunks ?? EmptyRstxChunks);
             return result.Success;

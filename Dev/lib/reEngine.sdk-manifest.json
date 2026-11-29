@@ -2,9 +2,9 @@
     "schemaVersion":  1,
     "appId":  "reengine",
     "displayName":  "reEngine",
-    "sdkVersion":  "0.5.0",
-    "version":  "0.5.0",
-    "updatedAtUtc":  "2026-11-20T01:15:27.492Z",
+    "sdkVersion":  "0.7.0",
+    "version":  "0.7.0",
+    "updatedAtUtc":  "2026-11-29T17:53:54.463Z",
     "artifacts":  [
                       {
                           "fileName":  "LICENSE",
@@ -14,37 +14,37 @@
                       {
                           "fileName":  "reEngine.Core.deps.json",
                           "fileSizeBytes":  1211,
-                          "sha256Hex":  "b6d8fb1540a7643d2670ae4904130cfea8f350e1d0c947a1612fc60f511d1614"
+                          "sha256Hex":  "a0d88eec36bf5934c478bc58886b75e3143399b456e793cf05d81a66e8b548af"
                       },
                       {
                           "fileName":  "reEngine.Core.dll",
-                          "fileSizeBytes":  225792,
-                          "sha256Hex":  "028658afac94e06f0a99978c14a364c13bfd7b6e6655bf2092842b49fb27578c"
+                          "fileSizeBytes":  286208,
+                          "sha256Hex":  "1b6555179a2f8080fe405e37b7f024c8e5fae9571bcdfd41fe63433e5539bead"
                       },
                       {
                           "fileName":  "reEngine.Core.xml",
-                          "fileSizeBytes":  93521,
-                          "sha256Hex":  "02ea8c89d181443b02944809fca8e556efe966ea69491e505d8e302de5a9078d"
+                          "fileSizeBytes":  139796,
+                          "sha256Hex":  "402d9ea70413930ed0dc2e9d430fe0f1c55c5776c395238ad094c7c24f17a66c"
                       },
                       {
                           "fileName":  "reEngine.Host.deps.json",
                           "fileSizeBytes":  5472,
-                          "sha256Hex":  "85f0052695deefe261d930fe27671ebfd57c5e91fe4c356333be34831a170ffc"
+                          "sha256Hex":  "65046d7358cc093ed36e4389a2de79bd9e045fbe4ec61f83b73297ddcbbb261a"
                       },
                       {
                           "fileName":  "reEngine.Host.dll",
-                          "fileSizeBytes":  257536,
-                          "sha256Hex":  "07c98e6dc842562b12200e328872fbeefcb2c5c63013743a4549d88c31b65973"
+                          "fileSizeBytes":  539136,
+                          "sha256Hex":  "c14cddc4932fbe0471d9bf79cd24edf4a9f7a35e19d8c3776f68363c085418f8"
                       },
                       {
                           "fileName":  "reEngine.Host.xml",
-                          "fileSizeBytes":  91688,
-                          "sha256Hex":  "ea9e48c32d2100c15021f70ddfcc01d009ac3ebc287af4ef33f6e4c89ffe800b"
+                          "fileSizeBytes":  163851,
+                          "sha256Hex":  "e3c75fe2c85a4d4ab5d3a11d70db68f50a86f9aaf309e24a0465b9f34a3cbe09"
                       },
                       {
-                          "fileName":  "reEngine-Setup-v0.5.0-win-x64.exe",
-                          "fileSizeBytes":  74226768,
-                          "sha256Hex":  "2c62213187864a4a56711df8fe2f0fd3f3a1de2acd07a6b74d8dd82ce8289757"
+                          "fileName":  "reEngine-Setup-v0.7.0-win-x64.exe",
+                          "fileSizeBytes":  37980880,
+                          "sha256Hex":  "ac0039ce88f95f4344c1c811149ff778e819357b514f0baf436c685e8ca4ef5d"
                       },
                       {
                           "fileName":  "SDL3.dll",

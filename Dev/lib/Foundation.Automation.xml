@@ -4,10 +4,22 @@
         <name>Foundation.Automation</name>
     </assembly>
     <members>
+        <member name="T:Foundation.Automation.WinFormsAutomationSurfaceTarget">
+            <summary>
+            Wraps a WinForms root <see cref="T:System.Windows.Forms.Control"/> and optional <see cref="T:Foundation.Automation.IRenderSurfaceSnapshotProvider"/>
+            as a WinForms-agnostic <see cref="T:Foundation.Automation.IAutomationSurfaceTarget"/>.
+            </summary>
+        </member>
         <member name="T:Foundation.Automation.IRenderSurfaceSnapshotProvider">
             <summary>
-            Callback interface implemented by custom render surfaces (e.g., Raylib, OpenGL, Vulkan)
+            Callback interface implemented by custom render surfaces (e.g., Raylib, OpenGL, Vulkan, SDL3)
             so Foundation.Automation can snapshot framebuffers to PNG without taking an engine dependency.
+            </summary>
+        </member>
+        <member name="T:Foundation.Automation.IAutomationSurfaceTarget">
+            <summary>
+            WinForms-free UI/surface automation contract so SDL3, Avalonia, or cross-platform desktop hosts
+            can expose tree inspection, virtual input, and PNG capture without referencing WinForms.
             </summary>
         </member>
         <member name="T:Foundation.Automation.Win32VirtualInputDriver">

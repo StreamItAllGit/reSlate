@@ -9,6 +9,120 @@
             Retries transient file-lock failures using a bounded 10-attempt backoff schedule (150ms -> 250ms -> 500ms cap).
             </summary>
         </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.Boolean">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.NullableBoolean">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.FoundationInstallManifest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerConfigOverride">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerMarkupButtons">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerMarkupManifest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerMarkupSecondaryPicker">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerMarkupTheme">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerMarkupTooltip">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallerPayloadAsset">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.InstallManifest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.DictionaryStringInstallerMarkupTooltip">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.ListInstallerMarkupSecondaryPicker">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.ListInstallerPayloadAsset">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.ListString">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.DateTimeOffset">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.Int32">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.Int64">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.String">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.Default">
+            <summary>
+            The default <see cref="T:System.Text.Json.Serialization.JsonSerializerContext"/> associated with a default <see cref="T:System.Text.Json.JsonSerializerOptions"/> instance.
+            </summary>
+        </member>
+        <member name="P:Foundation.Installer.FoundationInstallerJsonContext.GeneratedSerializerOptions">
+            <summary>
+            The source-generated options associated with this context.
+            </summary>
+        </member>
+        <member name="M:Foundation.Installer.FoundationInstallerJsonContext.#ctor">
+            <inheritdoc/>
+        </member>
+        <member name="M:Foundation.Installer.FoundationInstallerJsonContext.#ctor(System.Text.Json.JsonSerializerOptions)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Foundation.Installer.FoundationInstallerJsonContext.GetTypeInfo(System.Type)">
+            <inheritdoc/>
+        </member>
         <member name="T:Foundation.Installer.InstallerEngineCore">
             <summary>
             Shared clean-root installation, upgrade, verification, and uninstallation engine (Standard 03 §5 &amp; Standard 12 §3.1).
@@ -146,10 +260,14 @@
         <member name="P:Foundation.Installer.InstallerThemeOptions.SecondaryPickers">
             <summary>Optional list of secondary directory pickers loaded from installer.manifest.json.</summary>
         </member>
-        <member name="T:Foundation.Installer.InstallerWizardControls">
-            <summary>
-            Shared dark-theme control builders and hex color utilities for Foundation.Installer's Setup Wizard (Standard 09).
-            </summary>
+        <member name="P:Foundation.Installer.InstallerThemeOptions.InstallerDeliveryKind">
+            <summary>Setup delivery kind ("onlineSetup" | "offlineSetup" | "portableZip").</summary>
+        </member>
+        <member name="P:Foundation.Installer.InstallerThemeOptions.PayloadDownloadUrl">
+            <summary>Pinned HTTPS base/asset URL used by compact Online Setup installers.</summary>
+        </member>
+        <member name="P:Foundation.Installer.InstallerThemeOptions.PayloadAssets">
+            <summary>Pinned SHA-256 and byte-size payload asset descriptors for Online Setup delivery.</summary>
         </member>
         <member name="T:Foundation.Installer.WindowsShortcutWriter">
             <summary>

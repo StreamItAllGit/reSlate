@@ -1,9 +1,8 @@
 // @module: reStation.Installer.ReStationWizardPathNormalizer
-// @purpose: Live Setup Wizard folder auto-sorting into engines\reSlate\v<Ver> / <parent>\reEngine and suite resolution.
-// @depends-on: System, System.Collections.Generic, System.IO, System.Linq, System.Windows.Forms, Foundation.Installer
+// @purpose: Live Setup Wizard folder auto-sorting into engines\reSlate\v<Ver> / <parent>\reEngine and suite resolution using pure Win32 WizardControl APIs.
+// @depends-on: System, System.Collections.Generic, System.IO, System.Linq, Foundation.Installer
 // @exports: ReStationWizardPathNormalizer
 
-using System.Windows.Forms;
 using Foundation.Installer;
 
 namespace reStation.Installer;
@@ -147,7 +146,6 @@ internal static class ReStationWizardPathNormalizer
                 if (!string.Equals(current.Trim(), sorted, StringComparison.Ordinal))
                 {
                     wizard.InstallDirTextBox.Text = sorted;
-                    wizard.InstallDirTextBox.SelectionStart = sorted.Length;
                 }
 
                 if (!string.Equals(sorted, lastSyncedPrimary, StringComparison.OrdinalIgnoreCase))
@@ -163,7 +161,6 @@ internal static class ReStationWizardPathNormalizer
                     !string.Equals(currentSecondary, inferredReEngine, StringComparison.Ordinal))
                 {
                     wizard.SecondaryDirTextBox.Text = inferredReEngine;
-                    wizard.SecondaryDirTextBox.SelectionStart = inferredReEngine.Length;
                     lastSyncedSecondary = inferredReEngine;
                 }
             }
@@ -187,7 +184,6 @@ internal static class ReStationWizardPathNormalizer
                 if (!string.Equals(current.Trim(), sorted, StringComparison.Ordinal))
                 {
                     wizard.SecondaryDirTextBox.Text = sorted;
-                    wizard.SecondaryDirTextBox.SelectionStart = sorted.Length;
                 }
 
                 if (!string.Equals(sorted, lastSyncedSecondary, StringComparison.OrdinalIgnoreCase))
@@ -205,7 +201,6 @@ internal static class ReStationWizardPathNormalizer
                     if (!string.Equals(currentPrimary, syncedPrimary, StringComparison.Ordinal))
                     {
                         wizard.InstallDirTextBox.Text = syncedPrimary;
-                        wizard.InstallDirTextBox.SelectionStart = syncedPrimary.Length;
                     }
 
                     lastSyncedPrimary = syncedPrimary;
@@ -218,33 +213,14 @@ internal static class ReStationWizardPathNormalizer
         }
 
         wizard.BrowseButton.Click += (_, _) => ApplyPrimaryAutoSort();
-        wizard.InstallDirTextBox.Leave += (_, _) => ApplyPrimaryAutoSort();
-        wizard.InstallDirTextBox.Validating += (_, _) => ApplyPrimaryAutoSort();
-        wizard.InstallDirTextBox.KeyDown += (_, e) =>
-        {
-            if (e.KeyCode == Keys.Enter) ApplyPrimaryAutoSort();
-        };
-
-        Button? secondaryBrowse = EnumerateButtons(wizard)
-            .FirstOrDefault(b => b != wizard.BrowseButton && b.Text.StartsWith("Browse", StringComparison.OrdinalIgnoreCase));
+        WizardButton? secondaryBrowse = EnumerateButtons(wizard)
+            .FirstOrDefault(b => !ReferenceEquals(b, wizard.BrowseButton) && b.Text.StartsWith("Browse", StringComparison.OrdinalIgnoreCase));
         if (secondaryBrowse is not null)
         {
             secondaryBrowse.Click += (_, _) => ApplySecondaryAutoSort();
         }
 
-        wizard.SecondaryDirTextBox.Leave += (_, _) => ApplySecondaryAutoSort();
-        wizard.SecondaryDirTextBox.Validating += (_, _) => ApplySecondaryAutoSort();
-        wizard.SecondaryDirTextBox.KeyDown += (_, e) =>
-        {
-            if (e.KeyCode == Keys.Enter) ApplySecondaryAutoSort();
-        };
-
-        wizard.PrimaryButton.MouseDown += (_, _) =>
-        {
-            ApplySecondaryAutoSort();
-            ApplyPrimaryAutoSort();
-        };
-        wizard.PrimaryButton.Enter += (_, _) =>
+        wizard.PrimaryButton.Click += (_, _) =>
         {
             ApplySecondaryAutoSort();
             ApplyPrimaryAutoSort();
@@ -281,12 +257,18 @@ internal static class ReStationWizardPathNormalizer
         return null;
     }
 
-    private static IEnumerable<Button> EnumerateButtons(Control root)
+    private static IEnumerable<WizardButton> EnumerateButtons(InstallerWizardForm root)
     {
-        foreach (Control child in root.Controls)
+        foreach (WizardControl child in root.Controls)
         {
-            if (child is Button button) yield return button;
-            foreach (Button nested in EnumerateButtons(child)) yield return nested;
+            if (child is WizardButton button) yield return button;
+            if (child is WizardPanel panel)
+            {
+                foreach (WizardControl nested in panel.Controls)
+                {
+                    if (nested is WizardButton nestedBtn) yield return nestedBtn;
+                }
+            }
         }
     }
 

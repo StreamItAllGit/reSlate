@@ -314,13 +314,13 @@ public sealed class CompilerAndModuleLoaderTests : IDisposable
 
         ReStationModuleManifest loaded = ReStationModuleManifest.LoadFromFile(manifestPath);
         Assert.Equal("reSlate", loaded.EngineId);
-        Assert.Equal("0.3.3", loaded.EngineVersion);
-        Assert.Equal("0.3.x", loaded.CompatibleEngineTrack);
-        Assert.Equal(["0.3.x", "0.2.x", "0.1.x"], loaded.SupportedEngineTracks);
+        Assert.Equal("0.4.0", loaded.EngineVersion);
+        Assert.Equal("0.4.x", loaded.CompatibleEngineTrack);
+        Assert.Equal(["0.4.x", "0.3.x", "0.2.x", "0.1.x"], loaded.SupportedEngineTracks);
 
         string gcs = File.ReadAllText(Path.Combine(outDir, "MeadowGameModule.g.cs"));
         Assert.Contains("EngineId = \"reSlate\"", gcs, StringComparison.Ordinal);
-        Assert.Contains("SupportedEngineTracks = [\"0.3.x\", \"0.2.x\", \"0.1.x\"]", gcs, StringComparison.Ordinal);
+        Assert.Contains("SupportedEngineTracks = [\"0.4.x\", \"0.3.x\", \"0.2.x\", \"0.1.x\"]", gcs, StringComparison.Ordinal);
 
         string csproj = File.ReadAllText(csprojPath);
         Assert.Contains("RESLATE_LIB_DIR", csproj, StringComparison.Ordinal);

@@ -650,6 +650,354 @@
         <member name="M:reEngine.Core.Decomp.SuiteMediaTreeWalker.StageMediaIntoRomDirectoryAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>Stages <paramref name="sourceMediaPath"/> (plus any <c>.cue</c> <c>FILE</c> companions) into <paramref name="targetRomDirectory"/>.</summary>
         </member>
+        <member name="T:reEngine.Core.Execution.BootCrashSentinelPayload">
+            <summary>
+            Persisted JSON payload recorded inside <c>&lt;dataDir&gt;\booting.sentinel</c> while host boot is in progress.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinelPayload.Pid">
+            <summary>OS process ID that initiated the boot attempt.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinelPayload.ModuleId">
+            <summary>Canonical module identifier being booted (or <c>host-demo</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinelPayload.StartedAtUtc">
+            <summary>ISO-8601 UTC timestamp when boot began.</summary>
+        </member>
+        <member name="T:reEngine.Core.Execution.BootCrashCheckResult">
+            <summary>
+            Startup Safe Mode evaluation result produced by inspecting <c>&lt;dataDir&gt;\booting.sentinel</c>.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.IsSafeModeTriggered">
+            <summary>Gets whether Safe Mode must be activated in memory for this session.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.HadPreviousSentinel">
+            <summary>Gets whether an uncleared <c>booting.sentinel</c> existed prior to boot.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.IsPreviousProcessAlive">
+            <summary>Gets whether the PID recorded in the previous sentinel is still alive.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.PreviousPayload">
+            <summary>Gets the parsed previous sentinel payload when readable.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.SentinelPath">
+            <summary>Gets the full path to <c>&lt;dataDir&gt;\booting.sentinel</c>.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.CacheDirectory">
+            <summary>Gets the full path to the AOT cache directory (<c>&lt;dataDir&gt;\cache\</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.CacheRebuildGuidance">
+            <summary>Gets actionable <c>&lt;dataDir&gt;\cache\</c> rebuild guidance when Safe Mode triggers.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashCheckResult.DiagnosticMessage">
+            <summary>Gets a human-readable diagnostic describing the startup check outcome.</summary>
+        </member>
+        <member name="T:reEngine.Core.Execution.BootCrashSentinel">
+            <summary>
+            Tracks in-flight boots via atomic <c>&lt;dataDir&gt;\booting.sentinel</c> files to trigger in-memory Safe Mode after dirty crashes.
+            </summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.BootCrashSentinel.SentinelFileName">
+            <summary>Canonical sentinel filename stored directly under <c>&lt;dataDir&gt;</c>.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.#ctor(System.String)">
+            <summary>Initializes a new <see cref="T:reEngine.Core.Execution.BootCrashSentinel"/> bound to <paramref name="dataDirectory"/>.</summary>
+            <param name="dataDirectory">Application or module data directory root.</param>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinel.DataDirectory">
+            <summary>Gets the resolved data directory root.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinel.SentinelPath">
+            <summary>Gets the full path to <c>booting.sentinel</c>.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinel.CacheDirectory">
+            <summary>Gets the full path to the local <c>cache\</c> directory.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.BootCrashSentinel.HasClearedOnFirstFrame">
+            <summary>Gets whether the sentinel has been cleared after rendering the first interactive frame.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.InspectExisting(System.Boolean)">
+            <summary>
+            Inspects any existing <c>booting.sentinel</c> on disk via PID liveness without overwriting it.
+            </summary>
+            <param name="wasSafeModeReset">When <c>true</c>, suppresses triggering Safe Mode for an uncleared dead-PID sentinel.</param>
+            <returns>Evaluation outcome indicating whether Safe Mode must be activated in memory.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.BeginBoot(System.String,System.Boolean)">
+            <summary>
+            Inspects any existing sentinel for prior dirty termination, then atomically writes a fresh sentinel for this process.
+            </summary>
+            <param name="moduleId">Module identifier being booted.</param>
+            <param name="wasSafeModeReset">When <c>true</c>, honors an explicit user Safe Mode reset.</param>
+            <returns>The pre-boot crash-check evaluation outcome.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.ClearOnFirstFrame">
+            <summary>
+            Clears <c>booting.sentinel</c> cleanly once the first interactive frame has rendered.
+            </summary>
+            <returns><c>true</c> if the sentinel is cleared (or already cleared); otherwise <c>false</c>.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.Clear">
+            <summary>
+            Deletes <c>booting.sentinel</c> immediately if present.
+            </summary>
+            <returns><c>true</c> if the sentinel was removed or absent; otherwise <c>false</c>.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.ReadCurrentSentinel">
+            <summary>
+            Reads and deserializes the current <c>booting.sentinel</c> payload if present and valid JSON.
+            </summary>
+            <returns>Parsed payload or <see langword="null"/> when missing or corrupt.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.BootCrashSentinel.BuildCacheRebuildGuidance(System.String)">
+            <summary>
+            Formats Safe Mode and <c>&lt;dataDir&gt;\cache\</c> rebuild guidance for host UI banners and logs.
+            </summary>
+            <param name="cacheDirectory">Resolved <c>&lt;dataDir&gt;\cache\</c> path.</param>
+            <returns>Human-readable Safe Mode guidance message.</returns>
+        </member>
+        <member name="T:reEngine.Core.Execution.ExecutionTierScope">
+            <summary>
+            Invocation context deciding whether quarantined CLI-only execution tiers may be activated.
+            </summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierScope.PersistedSetting">
+            <summary>Persisted settings or interactive UI configuration (forbids <c>interpreterOracle</c>).</summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierScope.AllowCliOnly">
+            <summary>Explicit command-line diagnostic invocation (<c>--execution-tier interpreterOracle</c>).</summary>
+        </member>
+        <member name="T:reEngine.Core.Execution.ExecutionTierEvaluation">
+            <summary>
+            Policy evaluation result describing effective execution tier mode and any clean-room warning or error.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.ExecutionTierEvaluation.IsAllowed">
+            <summary>Gets whether the requested configuration is permitted to execute or persist.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.ExecutionTierEvaluation.IsJitEnabled">
+            <summary>Gets whether Tier 3 JIT execution is effectively enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.ExecutionTierEvaluation.EffectiveMode">
+            <summary>Gets the canonical resolved Standard 18 execution tier token.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.ExecutionTierEvaluation.IsInterpreterOracleQuarantined">
+            <summary>Gets whether quarantined Tier 4 <c>interpreterOracle</c> was selected via CLI quarantine.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.ExecutionTierEvaluation.DiagnosticMessage">
+            <summary>Gets any policy diagnostic or fail-closed denial explanation.</summary>
+        </member>
+        <member name="T:reEngine.Core.Execution.ExecutionTierPolicy">
+            <summary>
+            Centralizes Clean-Room AOT and Tier 3 JIT execution tier validation rules per Standard R04.
+            </summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierPolicy.StaticAotOnly">
+            <summary>Pure static AOT mode with Tier 3 JIT disabled (<c>staticAotOnly</c>).</summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierPolicy.AotWithJitFallback">
+            <summary>Primary AOT with Tier 3 RyuJIT fallback (<c>aotWithJitFallback</c>).</summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierPolicy.AotWithThreadedIr">
+            <summary>Primary AOT with Zero-RWX Threaded-IR fallback (<c>aotWithThreadedIr</c>).</summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierPolicy.JitBringup">
+            <summary>Standalone Tier 3 JIT bring-up mode (<c>jitBringup</c>).</summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.ExecutionTierPolicy.InterpreterOracle">
+            <summary>Quarantined Tier 4 differential parity oracle (<c>interpreterOracle</c>; CLI-only).</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.TryNormalize(System.String,System.String@)">
+            <summary>
+            Normalizes a raw or legacy execution tier string to its canonical Standard 18 token.
+            </summary>
+            <param name="rawMode">Raw tier mode string.</param>
+            <param name="canonicalMode">Canonical Standard 18 token when recognized.</param>
+            <returns><c>true</c> if recognized; otherwise <c>false</c>.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.IsCliQuarantinedMode(System.String)">
+            <summary>
+            Returns <c>true</c> if <paramref name="rawMode"/> is strictly quarantined to CLI execution (<c>interpreterOracle</c>).
+            </summary>
+            <param name="rawMode">Execution tier token to check.</param>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.IsPersistableMode(System.String)">
+            <summary>
+            Returns <c>true</c> if <paramref name="rawMode"/> is eligible to be persisted in settings.
+            </summary>
+            <param name="rawMode">Execution tier token to check.</param>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.NormalizeForPersistence(System.Boolean,System.String)">
+            <summary>
+            Resolves a guaranteed persistable Standard 18 execution tier mode, enforcing <c>isJitEnabled == false -&gt; staticAotOnly</c>
+            and blocking <c>interpreterOracle</c> from ever becoming a saved default.
+            </summary>
+            <param name="isJitEnabled">Whether Tier 3 runtime JIT is enabled.</param>
+            <param name="requestedMode">Optional requested tier mode.</param>
+            <returns>Sanitized persistable canonical execution tier token.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.EnforcePersistenceInvariants(reEngine.Core.Updates.ReEngineSettings)">
+            <summary>
+            Applies persistence invariants directly to <paramref name="settings"/> in place.
+            </summary>
+            <param name="settings">Core settings object to normalize.</param>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.Evaluate(System.Boolean,System.String,reEngine.Core.Execution.ExecutionTierScope,System.Boolean)">
+            <summary>
+            Evaluates execution tier legality against Clean-Room AOT laws, raw-media boot requirements, and CLI quarantine rules.
+            </summary>
+            <param name="isJitEnabled">Whether Tier 3 JIT is enabled.</param>
+            <param name="requestedMode">Requested execution tier token.</param>
+            <param name="scope">Evaluation scope (<see cref="F:reEngine.Core.Execution.ExecutionTierScope.PersistedSetting"/> or <see cref="F:reEngine.Core.Execution.ExecutionTierScope.AllowCliOnly"/>).</param>
+            <param name="isRawMediaBoot"><c>true</c> when launching arbitrary raw console media without a pre-lifted <c>.recomp</c> recipe.</param>
+            <returns>Evaluation outcome detailing effective mode and legality.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.ExecutionTierPolicy.ToDisplayLabel(System.String,System.Boolean)">
+            <summary>
+            Formats a concise UI label for an execution tier mode.
+            </summary>
+            <param name="mode">Execution tier token.</param>
+            <param name="isJitEnabled">Whether JIT is enabled.</param>
+            <returns>Display-friendly label.</returns>
+        </member>
+        <member name="T:reEngine.Core.Execution.PreloadedMediaBuffer">
+            <summary>
+            Disposable pinned/pooled byte buffer backing RAM-preloaded BYO ROM or disc track payloads.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.PreloadedMediaBuffer.Length">
+            <summary>Gets the exact payload byte length stored inside the buffer.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.PreloadedMediaBuffer.IsDisposed">
+            <summary>Gets whether this buffer has already been released back to the pool.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.PreloadedMediaBuffer.PinnedAddress">
+            <summary>Gets the pinned native memory pointer while allocated, or <see cref="F:System.IntPtr.Zero"/> when empty/disposed.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.PreloadedMediaBuffer.AsSpan">
+            <summary>Returns a read-only byte span over the preloaded payload.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.PreloadedMediaBuffer.AsMemory">
+            <summary>Returns read-only memory over the preloaded payload.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.PreloadedMediaBuffer.Dispose">
+            <inheritdoc />
+        </member>
+        <member name="T:reEngine.Core.Execution.MediaRamPreloadResult">
+            <summary>
+            Outcome of attempting to preload contained media bytes into RAM, falling back gracefully on insufficient headroom or missing files.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.Preloaded">
+            <summary>Gets whether media bytes were successfully preloaded into RAM.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.FallbackToStreaming">
+            <summary>Gets whether the host should stream media from disk instead of RAM.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.ContainedPath">
+            <summary>Gets the containment-verified media path.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.FileSizeBytes">
+            <summary>Gets the inspected file length in bytes.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.AvailablePhysicalBytes">
+            <summary>Gets the measured physical available RAM in bytes at check time.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.Buffer">
+            <summary>Gets the disposable pinned RAM buffer when <see cref="P:reEngine.Core.Execution.MediaRamPreloadResult.Preloaded"/> is <c>true</c>.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.DiagnosticLevel">
+            <summary>Gets the diagnostic severity level (<c>INFO</c> or <c>WARN</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.MediaRamPreloadResult.DiagnosticMessage">
+            <summary>Gets the human-readable diagnostic message describing preload success or streaming fallback.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.MediaRamPreloadResult.Dispose">
+            <inheritdoc />
+        </member>
+        <member name="T:reEngine.Core.Execution.MediaRamPreloader">
+            <summary>
+            Containment-safe preloader that verifies host physical RAM headroom before buffering media into pinned RAM.
+            </summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.MediaRamPreloader.RequiredFreeHeadroomBytes">
+            <summary>Minimum physical memory headroom (512 MiB) that must remain free after preloading.</summary>
+        </member>
+        <member name="F:reEngine.Core.Execution.MediaRamPreloader.MaxPhysicalRamFraction">
+            <summary>Maximum fraction (75%) of currently available physical RAM allowed for a single preload.</summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.MediaRamPreloader.QueryAvailablePhysicalMemoryBytes">
+            <summary>
+            Queries currently available physical memory using both <see cref="M:System.GC.GetGCMemoryInfo"/> and Win32 <c>GlobalMemoryStatusEx</c> on Windows.
+            </summary>
+            <returns>Conservative available physical RAM estimate in bytes.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.MediaRamPreloader.IsSafeToPreload(System.Int64,System.Int64)">
+            <summary>
+            Evaluates whether preloading <paramref name="fileSizeBytes"/> leaves >= 512 MiB headroom and consumes &lt;= 75% of <paramref name="availablePhysicalBytes"/>.
+            </summary>
+            <param name="fileSizeBytes">Payload size in bytes.</param>
+            <param name="availablePhysicalBytes">Measured available physical RAM in bytes.</param>
+            <returns><c>true</c> if preloading is safe; otherwise <c>false</c>.</returns>
+        </member>
+        <member name="M:reEngine.Core.Execution.MediaRamPreloader.TryPreload(System.String,System.String,System.Nullable{System.Int64})">
+            <summary>
+            Enforces containment of <paramref name="mediaPath"/> inside <paramref name="allowedRoot"/> and preloads bytes into RAM when safe.
+            </summary>
+            <param name="mediaPath">Target ROM or disc media path (absolute or relative to <paramref name="allowedRoot"/>).</param>
+            <param name="allowedRoot">Fail-closed containment root directory.</param>
+            <param name="availablePhysicalBytesOverride">Optional deterministic physical RAM override for testing.</param>
+            <returns>Preload outcome containing a pinned <see cref="T:reEngine.Core.Execution.PreloadedMediaBuffer"/> or a <c>[WARN]</c> streaming fallback.</returns>
+        </member>
+        <member name="T:reEngine.Core.Execution.SessionRecoveryCandidate">
+            <summary>
+            Result of scanning module data and save folders for the newest pre-crash recovery artifact.
+            </summary>
+            <param name="Found"><see langword="true"/> when a recovery candidate was located.</param>
+            <param name="FilePath">Full contained path to the newest recovery artifact, or <see langword="null"/>.</param>
+            <param name="Kind">Artifact classification (<c>checkpoint</c>, <c>quickResume</c>, <c>quickSave</c>, <c>saveVaultBackup</c>, <c>saveFile</c>, or <c>none</c>).</param>
+            <param name="ModifiedAtUtc">Last-write UTC timestamp of the located recovery artifact.</param>
+            <param name="DiagnosticMessage">Human-readable summary describing the scan outcome.</param>
+        </member>
+        <member name="M:reEngine.Core.Execution.SessionRecoveryCandidate.#ctor(System.Boolean,System.String,System.String,System.Nullable{System.DateTime},System.String)">
+            <summary>
+            Result of scanning module data and save folders for the newest pre-crash recovery artifact.
+            </summary>
+            <param name="Found"><see langword="true"/> when a recovery candidate was located.</param>
+            <param name="FilePath">Full contained path to the newest recovery artifact, or <see langword="null"/>.</param>
+            <param name="Kind">Artifact classification (<c>checkpoint</c>, <c>quickResume</c>, <c>quickSave</c>, <c>saveVaultBackup</c>, <c>saveFile</c>, or <c>none</c>).</param>
+            <param name="ModifiedAtUtc">Last-write UTC timestamp of the located recovery artifact.</param>
+            <param name="DiagnosticMessage">Human-readable summary describing the scan outcome.</param>
+        </member>
+        <member name="P:reEngine.Core.Execution.SessionRecoveryCandidate.Found">
+            <summary><see langword="true"/> when a recovery candidate was located.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.SessionRecoveryCandidate.FilePath">
+            <summary>Full contained path to the newest recovery artifact, or <see langword="null"/>.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.SessionRecoveryCandidate.Kind">
+            <summary>Artifact classification (<c>checkpoint</c>, <c>quickResume</c>, <c>quickSave</c>, <c>saveVaultBackup</c>, <c>saveFile</c>, or <c>none</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.SessionRecoveryCandidate.ModifiedAtUtc">
+            <summary>Last-write UTC timestamp of the located recovery artifact.</summary>
+        </member>
+        <member name="P:reEngine.Core.Execution.SessionRecoveryCandidate.DiagnosticMessage">
+            <summary>Human-readable summary describing the scan outcome.</summary>
+        </member>
+        <member name="T:reEngine.Core.Execution.SessionRecoveryLocator">
+            <summary>
+            Locates the closest pre-crash play-state recovery artifact under <c>&lt;moduleDataDir&gt;</c> and optional <c>&lt;saveDir&gt;</c>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Core.Execution.SessionRecoveryLocator.FindClosestRecovery(System.String,System.String,System.String)">
+            <summary>
+            Scans <paramref name="moduleDataDir"/> and optional <paramref name="saveDir"/> for the newest pre-crash save or checkpoint.
+            </summary>
+            <param name="moduleDataDir">Isolated module data directory root.</param>
+            <param name="saveDir">Optional external save directory override.</param>
+            <param name="containmentRoot">Optional sandbox containment root enforced fail-closed.</param>
+        </member>
         <member name="T:reEngine.Core.Manifests.DecompToolchainRequirements">
             <summary>
             Toolchain prerequisites declared by a <c>.decomp</c> package manifest.
@@ -853,6 +1201,12 @@
         <member name="P:reEngine.Core.Manifests.RecompPackageManifest.SupportedEngineTracks">
             <summary>Ordered list of compatible engine tracks supported by this module.</summary>
         </member>
+        <member name="P:reEngine.Core.Manifests.RecompPackageManifest.IncompatibleEngineVersions">
+            <summary>SemVer versions or range rules documented as incompatible with this module (Standard 18: <c>incompatibleEngineVersions</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Manifests.RecompPackageManifest.DefaultFramerateMode">
+            <summary>Default timing/frame-rate mode requested by this module (<c>enhanced</c> or <c>original</c>; Standard 18: <c>defaultFramerateMode</c>).</summary>
+        </member>
         <member name="P:reEngine.Core.Manifests.RecompPackageManifest.BackendId">
             <summary>Optional preferred render backend identifier (<c>opengl</c>, <c>vulkan</c>, <c>directx</c>, <c>parallelCpu</c>, <c>software</c>).</summary>
         </member>
@@ -976,6 +1330,25 @@
             Returns true if two engine identifiers refer to the same canonical or coded hardware engine.
             </summary>
         </member>
+        <member name="T:reEngine.Core.Resolution.EngineCompatibilityEvaluator">
+            <summary>
+            Parses and evaluates <c>incompatibleEngineVersions</c> rules against candidate <see cref="T:reEngine.Core.Resolution.SemVer"/> engine releases.
+            </summary>
+        </member>
+        <member name="M:reEngine.Core.Resolution.EngineCompatibilityEvaluator.IsVersionIncompatible(reEngine.Core.Resolution.SemVer,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>
+            Returns <see langword="true"/> when <paramref name="candidate"/> matches any rule in <paramref name="rules"/>.
+            </summary>
+            <param name="candidate">Installed engine version under evaluation.</param>
+            <param name="rules">Optional list of SemVer, wildcard, or comparator range rules.</param>
+        </member>
+        <member name="M:reEngine.Core.Resolution.EngineCompatibilityEvaluator.EvaluateRule(reEngine.Core.Resolution.SemVer,System.String)">
+            <summary>
+            Evaluates a single incompatibility rule string (AND across space-separated comparator clauses).
+            </summary>
+            <param name="candidate">Installed engine version under evaluation.</param>
+            <param name="rule">Single exact, wildcard, or range rule string (e.g. <c>"&gt;=0.5.0 &lt;0.5.2"</c>).</param>
+        </member>
         <member name="T:reEngine.Core.Resolution.SemVer">
             <summary>
             Universal Semantic Version (<c>MAJOR.MINOR.PATCH[-prerelease]</c>) supporting <c>-hf.&lt;n&gt;</c> and <c>-nightly.&lt;n&gt;</c>.
@@ -1038,10 +1411,245 @@
             <summary>Enumerates ready side-by-side engines (plus alias equivalents when filtering) while skipping incomplete staging folders.</summary>
         </member>
         <member name="M:reEngine.Core.Resolution.EngineVersionResolver.ResolveForManifest(System.String,reEngine.Core.Manifests.RecompPackageManifest)">
-            <summary>Resolves the highest compatible installed engine matching <paramref name="manifest"/> tracks and minimum version.</summary>
+            <summary>Resolves the highest compatible installed engine matching <paramref name="manifest"/> minimum version and compatibility rules.</summary>
         </member>
         <member name="M:reEngine.Core.Resolution.EngineVersionResolver.ResolveForManifest(System.String,reEngine.Core.Manifests.RecompPackageManifest,reEngine.Core.Updates.ReEngineSettings)">
-            <summary>Resolves the highest compatible installed engine honoring pinned overrides, <c>supportedEngineTracks</c>, and aliases.</summary>
+            <summary>Resolves the highest compatible installed engine honoring pinned overrides, compatibility exclusions, and aliases.</summary>
+        </member>
+        <member name="M:reEngine.Core.Resolution.EngineVersionResolver.ResolveForManifest(System.String,reEngine.Core.Manifests.RecompPackageManifest,reEngine.Core.Updates.ReEngineSettings,System.String,System.Collections.Generic.IReadOnlySet{reEngine.Core.Resolution.SemVer})">
+            <summary>
+            Resolves an installed <c>re*</c> engine following R01 §3.3 precedence:
+            per-module pin -&gt; per-engine alias pin -&gt; latest compatible <c>.ready</c> release -&gt; bundled fallback.
+            </summary>
+            <param name="enginesRootDir">Root directory containing side-by-side <c>&lt;engineId&gt;\v&lt;Ver&gt;\</c> installations.</param>
+            <param name="manifest">Loaded <c>.recomp</c> package manifest.</param>
+            <param name="settings">Optional suite settings supplying <c>pinnedEngineVersions</c>.</param>
+            <param name="bundledEnginesDir">Optional module-bundled engines root for <c>"bundled"</c> pins or fallback.</param>
+            <param name="excludedVersions">Optional set of versions excluded after prior boot crashes.</param>
+        </member>
+        <member name="M:reEngine.Core.Resolution.EngineVersionResolver.TryResolveBundledOrTargetFallback(System.String,reEngine.Core.Manifests.RecompPackageManifest,reEngine.Core.Resolution.SemVer,System.String)">
+            <summary>
+            Attempts to resolve a bundled runtime or exact declared target <c>engineVersion</c> fallback after <paramref name="failedVersion"/> crashes.
+            </summary>
+            <param name="enginesRootDir">Root directory containing installed side-by-side platform engines.</param>
+            <param name="manifest">Loaded <c>.recomp</c> package manifest.</param>
+            <param name="failedVersion">Engine version that crashed or exited abnormally.</param>
+            <param name="bundledEnginesDir">Optional module-bundled engines root inspected before installed target fallback.</param>
+        </member>
+        <member name="T:reEngine.Core.Updates.ReEngineVideoSettings">
+            <summary>
+            Persisted <c>data\config\settings.video.json</c> domain schema following Standard 18 &amp; Standard 19.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.SchemaVersion">
+            <summary>Video settings schema version (currently 2).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.AppId">
+            <summary>Canonical application identifier.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.Domain">
+            <summary>Standard 19 settings domain identifier (<c>"video"</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.UpdatedAtUtc">
+            <summary>ISO-8601 UTC timestamp of the last save.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.BackendId">
+            <summary>Canonical render backend identifier (<c>opengl</c>, <c>vulkan</c>, <c>directx</c>, <c>parallelCpu</c>, <c>software</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.ResolutionScale">
+            <summary>Canonical integer internal resolution scale (1, 2, 4, or 8).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.AspectRatioMode">
+            <summary>Canonical aspect ratio presentation mode.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.OverscanCropPx">
+            <summary>Integer edge overscan crop trim counts in source pixels.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsFullscreen">
+            <summary>Whether fullscreen presentation is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.DisplayMode">
+            <summary>Host windowing mode (<c>windowed</c>, <c>borderlessFullscreen</c>, <c>exclusiveFullscreen</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.MonitorIndex">
+            <summary>Zero-indexed target OS monitor index.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsVsyncEnabled">
+            <summary>Whether display swapchain vertical sync is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.TargetFps">
+            <summary>Target presentation frame rate (<c>0</c> = unlocked).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.BackgroundFpsCap">
+            <summary>Optional background FPS cap when window loses focus (<c>0</c> = inherit/uncapped).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsFastForwardEnabled">
+            <summary>Whether runtime fast-forward is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsHdTexturePackEnabled">
+            <summary>Whether path-contained <c>hdpacks\</c> texture overrides are enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.HudAnchorMode">
+            <summary>Widescreen HUD alignment policy (<c>safeFourByThree</c>, <c>screenEdges</c>, <c>custom</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.VideoFilterMode">
+            <summary>Live host presentation shader/filter preset (<c>nearest</c>, <c>bilinear</c>, <c>sharpBilinear</c>, <c>scanlines</c>, <c>crtLite</c>, <c>lcdGrid</c>, <c>xbrz</c>, <c>ntscComposite</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsTrueColor24BitEnabled">
+            <summary>Whether 24/32-bit internal RGBA composition is enabled across 2D and 3D paths.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsDitheringEnabled">
+            <summary>Whether classic 15-bit quantization with 4x4 Bayer ordered dithering is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.ScreenshotCaptureMode">
+            <summary>Screenshot capture source for <c>F12</c> (<c>cleanNative</c> or <c>filteredComposite</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.FrameRateMode">
+            <summary>Presentation frame-rate cadence mode (<c>enhanced</c> or <c>original</c>; Standard 18: <c>frameRateMode</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.UiTextScale">
+            <summary>Overlay and manual text scale factor (<c>0.75</c>–<c>2.0</c>, default <c>1.0</c>; Standard 18: <c>uiTextScale</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsFpsOverlayEnabled">
+            <summary>Whether the toggleable <c>F3</c> telemetry HUD overlay starts enabled (Standard 18: <c>isFpsOverlayEnabled</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsCleanCaptureModeEnabled">
+            <summary>Whether Streamer Clean-Capture Mode suppresses overlays and HUD telemetry (Standard 18: <c>isCleanCaptureModeEnabled</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.ColorblindMode">
+            <summary>Accessibility colorblind filter preset (<c>none</c>, <c>deuteranopia</c>, <c>protanopia</c>, <c>tritanopia</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.IsFlashReductionEnabled">
+            <summary>Whether accessibility screen-flash luminance reduction is active in video post-processing.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineVideoSettings.ExtensionData">
+            <summary>Preserves unknown forward-compatible video properties across round-trips.</summary>
+        </member>
+        <member name="T:reEngine.Core.Updates.ReEngineAudioSettings">
+            <summary>
+            Persisted <c>data\config\settings.audio.json</c> domain schema following Standard 18 &amp; Standard 19.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.SchemaVersion">
+            <summary>Audio settings schema version (currently 2).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AppId">
+            <summary>Canonical application identifier.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.Domain">
+            <summary>Standard 19 settings domain identifier (<c>"audio"</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.UpdatedAtUtc">
+            <summary>ISO-8601 UTC timestamp of the last save.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AudioDriver">
+            <summary>Optional native OS audio backend override (<c>wasapi</c>, <c>pipewire</c>, etc.; <see langword="null"/> = auto).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AudioOutputDevice">
+            <summary>Optional explicit OS audio playback device name (<see langword="null"/> = system default).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.MasterVolume">
+            <summary>Normalized master audio gain (<c>0.0</c>.. <c>1.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.IsAudioMuted">
+            <summary>One-click master audio mute toggle preserving <see cref="P:reEngine.Core.Updates.ReEngineAudioSettings.MasterVolume"/>.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.BgmVolume">
+            <summary>Normalized background music category gain (<c>0.0</c>.. <c>1.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.SfxVolume">
+            <summary>Normalized sound effects category gain (<c>0.0</c>.. <c>1.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.VoiceVolume">
+            <summary>Normalized voice/dialogue category gain (<c>0.0</c>.. <c>1.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.ShouldMuteOnFocusLoss">
+            <summary>Whether audio mutes smoothly when the host window loses focus.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AudioLowPassHz">
+            <summary>Optional low-pass filter cutoff frequency in Hz (<c>0</c> = disabled).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AudioHighPassHz">
+            <summary>Optional high-pass filter cutoff frequency in Hz (<c>0</c> = disabled).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AudioStereoWidthPercent">
+            <summary>Mid-side stereo width percentage (<c>0.0</c>.. <c>200.0</c>, default <c>100.0</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.AudioResamplingMode">
+            <summary>Host audio stream resampling quality (<c>linear</c> or <c>sincCubic</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.FastForwardAudioMode">
+            <summary>Fast-forward audio clamping policy (<c>attenuatedLowPass</c>, <c>muted</c>, or <c>normal</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineAudioSettings.ExtensionData">
+            <summary>Preserves unknown forward-compatible audio properties across round-trips.</summary>
+        </member>
+        <member name="T:reEngine.Core.Updates.ReEngineSettingsBundle">
+            <summary>
+            Unified in-memory view over Standard 19 <c>settings.json</c>, <c>settings.video.json</c>, and <c>settings.audio.json</c>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.ReEngineSettingsBundle.#ctor(reEngine.Core.Updates.ReEngineSettings,reEngine.Core.Updates.ReEngineVideoSettings,reEngine.Core.Updates.ReEngineAudioSettings,System.String,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>
+            Unified in-memory view over Standard 19 <c>settings.json</c>, <c>settings.video.json</c>, and <c>settings.audio.json</c>.
+            </summary>
+        </member>
+        <member name="T:reEngine.Core.Updates.IReEngineSettingsStore">
+            <summary>
+            Atomic Standard 19 split-domain settings store implemented by <c>SettingsDomainStore</c> / <c>HostSettingsStore</c>.
+            </summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.IReEngineSettingsStore.ConfigDirectory">
+            <summary>Resolved canonical <c>data\config</c> directory path.</summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.IReEngineSettingsStore.LoadOrMigrate">
+            <summary>Loads all domains with <c>v1 -&gt; v2</c> migration and quarantine/backup/history self-healing.</summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.IReEngineSettingsStore.SaveAll(reEngine.Core.Updates.ReEngineSettingsBundle)">
+            <summary>Atomically saves core, video, and audio domains cleanly without splitting state.</summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.IReEngineSettingsStore.SaveCore(reEngine.Core.Updates.ReEngineSettings)">
+            <summary>Atomically saves core router/execution settings.</summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.IReEngineSettingsStore.SaveVideo(reEngine.Core.Updates.ReEngineVideoSettings)">
+            <summary>Atomically saves video settings.</summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.IReEngineSettingsStore.SaveAudio(reEngine.Core.Updates.ReEngineAudioSettings)">
+            <summary>Atomically saves audio settings.</summary>
+        </member>
+        <member name="T:reEngine.Core.Updates.SettingsDomainStore">
+            <summary>
+            Atomic Standard 19 split-domain settings store managing <c>settings.json</c>, <c>settings.video.json</c>, and <c>settings.audio.json</c> under <c>&lt;dataDir&gt;\config\</c>.
+            </summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.SettingsDomainStore.#ctor(System.String,System.String)">
+            <summary>Initializes a new <see cref="T:reEngine.Core.Updates.SettingsDomainStore"/> bound to <paramref name="dataDirectory"/>.</summary>
+            <param name="dataDirectory">Application or module data directory root.</param>
+            <param name="coreConfigPathOverride">Optional explicit rooted override path for <c>settings.json</c>.</param>
+        </member>
+        <member name="P:reEngine.Core.Updates.SettingsDomainStore.ConfigDirectory">
+            <inheritdoc />
+        </member>
+        <member name="P:reEngine.Core.Updates.SettingsDomainStore.DataDirectory">
+            <summary>Gets the resolved data directory root.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.SettingsDomainStore.QuarantineDirectory">
+            <summary>Gets the resolved quarantine directory (<c>&lt;dataDir&gt;\quarantine\</c>).</summary>
+        </member>
+        <member name="M:reEngine.Core.Updates.SettingsDomainStore.LoadOrMigrate">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Core.Updates.SettingsDomainStore.SaveAll(reEngine.Core.Updates.ReEngineSettingsBundle)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Core.Updates.SettingsDomainStore.SaveCore(reEngine.Core.Updates.ReEngineSettings)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Core.Updates.SettingsDomainStore.SaveVideo(reEngine.Core.Updates.ReEngineVideoSettings)">
+            <inheritdoc />
+        </member>
+        <member name="M:reEngine.Core.Updates.SettingsDomainStore.SaveAudio(reEngine.Core.Updates.ReEngineAudioSettings)">
+            <inheritdoc />
         </member>
         <member name="T:reEngine.Core.Updates.UpdateCoordinator">
             <summary>
@@ -1086,13 +1694,58 @@
             </summary>
         </member>
         <member name="P:reEngine.Core.Updates.ReEngineSettings.SchemaVersion">
-            <summary>Settings schema version (currently 1).</summary>
+            <summary>Settings schema version (1 on legacy files, 2 on split-domain configs).</summary>
         </member>
         <member name="P:reEngine.Core.Updates.ReEngineSettings.AppId">
             <summary>Canonical application identifier.</summary>
         </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.Domain">
+            <summary>Standard 19 settings domain identifier (<c>"core"</c>).</summary>
+        </member>
         <member name="P:reEngine.Core.Updates.ReEngineSettings.UpdatedAtUtc">
             <summary>ISO-8601 UTC timestamp of the last save.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.IsJitEnabled">
+            <summary>Whether Tier 3 runtime JIT fallback is permitted alongside static AOT.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.ExecutionTierMode">
+            <summary>Preferred execution tier mode (<c>staticAotOnly</c>, <c>aotWithJitFallback</c>, <c>aotWithThreadedIr</c>, <c>jitBringup</c>, quarantined <c>interpreterOracle</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.ShouldPreloadMediaToRam">
+            <summary>Whether verified BYO ROM/disc media is preloaded into RAM when host headroom permits.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.IsFastBootEnabled">
+            <summary>Whether fast-boot skipping of console splash animations is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.IsSafeModeActive">
+            <summary>Whether crash-recovery Safe Mode is currently active.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.ShouldFastLoadData">
+            <summary>Whether Form1 2048-byte data sector fast-loading is enabled.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.ShouldEnableRuntimeLogs">
+            <summary>Whether verbose runtime session diagnostic logging is enabled (Standard 18: <c>shouldEnableRuntimeLogs</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.FastForwardMultiplier">
+            <summary>Fast-forward speed multiplier clamped to <c>2.0..4.0</c>.</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.ShouldPauseOnFocusLoss">
+            <summary>Whether gameplay execution pauses cleanly when the host window loses focus (Standard 18: <c>shouldPauseOnFocusLoss</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.AllowBackgroundControllerInput">
+            <summary>Whether gamepad inputs continue polling while the host window is unfocused (Standard 18: <c>allowBackgroundControllerInput</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.PromptGlyphMode">
+            <summary>Button/key prompt glyph family selector (<c>auto</c>, <c>kbm</c>, <c>xbox</c>, <c>playstation</c>, <c>nintendo</c>, <c>steamDeck</c>, <c>generic</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.IsFastTextEnabled">
+            <summary>Whether accelerated/instant dialogue text speed is enabled (Standard 18: <c>isFastTextEnabled</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.IsFlashReductionEnabled">
+            <summary>Whether flash and strobe reduction filtering is enabled (Standard 18: <c>isFlashReductionEnabled</c>).</summary>
+        </member>
+        <member name="P:reEngine.Core.Updates.ReEngineSettings.IsSubtitlesEnabled">
+            <summary>Whether clean-room <c>.reSub</c> subtitles are enabled (Standard 18: <c>isSubtitlesEnabled</c>).</summary>
         </member>
         <member name="P:reEngine.Core.Updates.ReEngineSettings.ShouldCheckUpdates">
             <summary>Whether launch-time compatible update checks are enabled.</summary>
@@ -1137,7 +1790,7 @@
             <summary>Bounded graceful child-tree shutdown timeout in milliseconds during synchronous <c>--wait</c> teardown.</summary>
         </member>
         <member name="P:reEngine.Core.Updates.ReEngineSettings.PinnedEngineVersions">
-            <summary>Explicit per-engine pinned version overrides keyed by engine ID.</summary>
+            <summary>Explicit per-module or per-engine pinned version overrides (<c>{ "&lt;moduleId|engineId&gt;": "&lt;SemVer|latest|bundled|target&gt;" }</c>).</summary>
         </member>
         <member name="P:reEngine.Core.Updates.ReEngineSettings.StagedUpdatePath">
             <summary>Absolute or data-relative path to the latest resumable staged update package directory.</summary>

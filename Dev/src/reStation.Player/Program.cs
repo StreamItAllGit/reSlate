@@ -187,7 +187,7 @@ internal static partial class Program
             if (ingestedDisc is not null) discManifest = ingestedDisc;
         }
 
-        bool needsGate = !isTray && (manifest is null || discManifest is null);
+        bool needsGate = !isTray && !options.DemoCart && (manifest is null || discManifest is null);
         if (needsGate && !RunFirstRunMediaGate(video, env, settings, logger, ref manifest, ref moduleDir, ref discManifest, options, bridge
 #if DEBUG || RESTATION_TEST_AUTOMATION
                 , automation
@@ -195,7 +195,7 @@ internal static partial class Program
                 ))
             return 0;
 
-        if (isTray && manifest is not null && discManifest is null)
+        if (isTray && !options.DemoCart && manifest is not null && discManifest is null)
         {
             logger.Warn("BOOT", "Tray/background session started without a verified disc image or data\\rom preload; exiting cleanly.");
             PsxTelemetrySnapshot idleSnap = PsxTelemetrySnapshot.Empty with { FrameNumber = 1, ResolutionScale = settings.ResolutionScale, BackendId = video.Backend.BackendId };
@@ -203,11 +203,18 @@ internal static partial class Program
             return 0;
         }
 
+        IRecompGameModule? demoModule = null;
+        if (options.DemoCart && manifest is null)
+        {
+            (manifest, discManifest, demoModule) = DemoCartRunner.Create();
+            logger.Info("BOOT", "Loaded built-in clean-room --demo-cart synthetic bringup cart.");
+        }
+
         ReStationModuleManifest effectiveManifest = manifest ?? new ReStationModuleManifest
         {
             ModuleId = "reslate-idle", Title = "reSlate", DisplayName = "reSlate"
         };
-        var cpu = new PsxCpu(settings, env.DataDirectory, video.Backend, logger);
+        var cpu = new PsxCpu(settings, env.DataDirectory, video.Backend, logger, options.SaveDir);
         if (hdPackStore.IsEnabled)
         {
             cpu.Gpu.AttachHdTexturePack(hdPackStore);
@@ -233,9 +240,13 @@ internal static partial class Program
             PresentationTracker = new PresentationFpsTracker()
         };
 
-        IRecompGameModule? gameModule = null;
+        IRecompGameModule? gameModule = demoModule;
         ModuleAssemblyLoader? moduleAlc = null;
-        if (manifest is not null && moduleDir is not null && !string.IsNullOrWhiteSpace(manifest.EntryAssembly))
+        if (gameModule is not null)
+        {
+            gameModule.InitializeAsync(host, CancellationToken.None).GetAwaiter().GetResult();
+        }
+        else if (manifest is not null && moduleDir is not null && !string.IsNullOrWhiteSpace(manifest.EntryAssembly))
         {
             LocalAotLoadOptions aotOptions = BuildLocalAotLoadOptions(options, env, settings);
             gameModule = LoadGameModuleWithUiPump(manifest, moduleDir, aotOptions, video, isOffscreen, out moduleAlc, out bool quitDuringLoad);

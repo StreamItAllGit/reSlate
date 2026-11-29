@@ -4,5 +4,59 @@
         <name>Foundation.Launcher</name>
     </assembly>
     <members>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.Boolean">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.LauncherStagedHandoffManifest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.LauncherUpdateCheckResult">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.Int32">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.Int64">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.NullableInt64">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.String">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.Default">
+            <summary>
+            The default <see cref="T:System.Text.Json.Serialization.JsonSerializerContext"/> associated with a default <see cref="T:System.Text.Json.JsonSerializerOptions"/> instance.
+            </summary>
+        </member>
+        <member name="P:Foundation.Launcher.LauncherUpdaterJsonContext.GeneratedSerializerOptions">
+            <summary>
+            The source-generated options associated with this context.
+            </summary>
+        </member>
+        <member name="M:Foundation.Launcher.LauncherUpdaterJsonContext.#ctor">
+            <inheritdoc/>
+        </member>
+        <member name="M:Foundation.Launcher.LauncherUpdaterJsonContext.#ctor(System.Text.Json.JsonSerializerOptions)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Foundation.Launcher.LauncherUpdaterJsonContext.GetTypeInfo(System.Type)">
+            <inheritdoc/>
+        </member>
     </members>
 </doc>
