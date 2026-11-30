@@ -157,7 +157,7 @@ reSlate-Setup-v0.4.0-win-x64.exe --profile Lightweight --reengine-dir "%LOCALAPP
 
 ## Code Signing Policy
 
-Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Release builds are currently signed locally, not by a public certificate authority, so Windows SmartScreen may show an "unknown publisher" prompt. Verify downloads against the `SHA256SUMS.txt` published with each release. Trusted organization code signing will be added once the publishing studio is formally established.
 
 - **Authors:** Repository contributors and maintainers ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
 - **Reviewers:** Repository maintainers ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
