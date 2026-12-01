@@ -301,7 +301,7 @@ function Test-SharedLibsCompilerSmoke([string]$SdkDir, [string]$Version) {
 }
 
 function Publish-SharedLibsSdk([string]$RootDir, [string]$DevDir, [string]$StageApp, [string]$InstallerPath, [string]$Version, $Cert = $null, [switch]$SkipSigning, [string]$SharedRootOverride = "") {
-    $sharedRoot = if (-not [string]::IsNullOrWhiteSpace($SharedRootOverride)) { $SharedRootOverride } else { Join-Path (Split-Path -Parent (Split-Path -Parent $RootDir)) "SharedLibs\reSlate" }
+    $sharedRoot = if (-not [string]::IsNullOrWhiteSpace($SharedRootOverride)) { $SharedRootOverride } else { Join-Path (Split-Path -Parent (Split-Path -Parent $RootDir)) "_SharedLibs\reSlate" }
     $pubTmp = Join-Path $env:TEMP ("reslate_sdk_pub_" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
     $compPub = Join-Path $pubTmp "compiler"; $playPub = Join-Path $pubTmp "player"
     New-Item -ItemType Directory -Force $compPub, $playPub | Out-Null

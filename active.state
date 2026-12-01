@@ -17,7 +17,7 @@
   "supersededBy": null,
   "tasklistDetailLevel": 3,
   "openTaskCount": 20,
-  "completedTaskCount": 50,
+  "completedTaskCount": 52,
   "openReportCount": 2,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
@@ -39,5 +39,7 @@
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
     "autoPostOnRelease": true
   },
-  "updatedAtUtc": "2026-11-29T18:55:00.000Z"
+  "updatedAtUtc": "2026-12-01T05:03:37.000Z",
+  "projectRole": "sdk",
+  "projectCluster": "reEngine & Recomp"
 }

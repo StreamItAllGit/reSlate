@@ -37,7 +37,7 @@ function Get-InternalLeakPattern {
         'task_graph\.json',
         'audit_(?:installer|dossier)\.ps1',
         'Dev[\\/](?:src|tests|docs|scripts|lib|assets|version\.txt|app\.manifest\.json)',
-        'SharedLibs[\\/]',
+        '_?SharedLibs[\\/]',
         'Foundation[\\/]Dev',
         '[CD]:[\\/](?:Projects|Users|Programs)[\\/]',
         'collection://[0-9a-f-]+',

@@ -269,13 +269,13 @@ print(json.dumps({"dDrive": cfg["drives"]["SANDBOX_D_DRIVE"], "env": build_sandb
 
 function Resolve-SharedLibsSdkDir([string]$RepoRoot, [string]$Version) {
     $candidates = [System.Collections.Generic.List[string]]@(
-        (Join-Path (Split-Path -Parent (Split-Path -Parent $RepoRoot)) "SharedLibs\reSlate\v$Version")
+        (Join-Path (Split-Path -Parent (Split-Path -Parent $RepoRoot)) "_SharedLibs\reSlate\v$Version")
     )
     try {
         $gitCommon = (& git -C $RepoRoot rev-parse --git-common-dir 2>$null | Out-String).Trim()
         if ($gitCommon) {
             $primaryRepo = Split-Path -Parent ([System.IO.Path]::GetFullPath([System.IO.Path]::Combine($RepoRoot, $gitCommon)))
-            $candidates.Add((Join-Path (Split-Path -Parent (Split-Path -Parent $primaryRepo)) "SharedLibs\reSlate\v$Version"))
+            $candidates.Add((Join-Path (Split-Path -Parent (Split-Path -Parent $primaryRepo)) "_SharedLibs\reSlate\v$Version"))
         }
     } catch { $null = $_ }
     $found = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

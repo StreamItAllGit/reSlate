@@ -145,11 +145,11 @@ reSlate-Setup-v0.4.0-win-x64.exe --profile Lightweight --reengine-dir "%LOCALAPP
 ## Documentation
 
 - [Project Charter](Dev/docs/CHARTER.md) — Core identity, clean-room boundaries, and engineering trade-off rules
-- [Features](FEATURES.md) — Current capabilities and source mapping
-- [Roadmap](ROADMAP.md) — Active `v0.4.0` completion status, `v0.5.0–v1.0.0` Desktop Gold path, and loose `v2.0.0–v5.0.0` milestones
+- [Features](Dev/docs/FEATURES.md) — Current capabilities and source mapping
+- [Roadmap](Dev/docs/ROADMAP.md) — Active `v0.4.0` completion status, `v0.5.0–v1.0.0` Desktop Gold path, and loose `v2.0.0–v5.0.0` milestones
 - [Changelog](CHANGELOG.md) — Version history ledger
-- [Security Policy](SECURITY.md) — Supported tracks, containment boundaries, and vulnerability reporting
-- [Contributing](CONTRIBUTING.md) — Local test setup, PR checklist, and clean-room rules
+- [Security Policy](.github/SECURITY.md) — Supported tracks, containment boundaries, and vulnerability reporting
+- [Contributing](.github/CONTRIBUTING.md) — Local test setup, PR checklist, and clean-room rules
 - [User Guide](Dev/docs/USER_GUIDE.md) — End-user installation, 4-backend video/Enhancement/QoL/Multi-Disc/Gamepad controls, and troubleshooting (ships as `Releases\README.md`)
 - [Architecture](Dev/docs/ARCHITECTURE.md) — Assembly graph, data flows, file index, and design decisions
 - [Interfaces](Dev/docs/INTERFACES.md) — Public `.NET` contracts, CLI surface, and manifest schemas
@@ -166,6 +166,6 @@ Release builds are currently signed locally, not by a public certificate authori
 
 ## License & Legal
 
-Distributed under the **Mozilla Public License 2.0 (`MPL-2.0`)** ([LICENSE](LICENSE)). Embedded container extraction helpers (`7z.exe` / `7z.dll`) are licensed under `LGPL-2.1+` (`LICENSE-7ZIP.txt` in `app\`). See [SECURITY.md](SECURITY.md) for containment guarantees and private vulnerability reporting.
+Distributed under the **Mozilla Public License 2.0 (`MPL-2.0`)** ([LICENSE](LICENSE)). Embedded container extraction helpers (`7z.exe` / `7z.dll`) are licensed under `LGPL-2.1+` (`LICENSE-7ZIP.txt` in `app\`). See [SECURITY.md](.github/SECURITY.md) for containment guarantees and private vulnerability reporting.
 
 **Clean-Room Policy & Non-Affiliation Disclaimer:** `reSlate` distributes zero copyrighted game assets, PlayStation (`PS1`) BIOS ROMs, or Sony proprietary code. End users provide their own legally dumped disc media for use with clean-room `.recomp` modules. *PlayStation*, *PS1*, *DualShock*, and *PocketStation* are registered trademarks of Sony Interactive Entertainment Inc.; `reSlate` is an independent clean-room project with zero affiliation or endorsement.
