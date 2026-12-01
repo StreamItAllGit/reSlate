@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **720p Settings Drawer Controls Overflow & Disc Title Clipping (`SlideOverSettingsDrawer.Tabs.cs`):** Moved `Customize Keybinds (3 Tiers)...` directly beneath `Mouse Sens`, arranged `5+` module `ControlOptions` in a compact 2-column grid so all `7` options + `Active Tier` fit cleanly inside a `1280x720` window without bottom clipping, and preserved `... (<SerialNumber>)` when truncating long `Tab_DiscMedia` module titles (`327/327` unit tests passing with `0` warnings).
+- **Clean Outer Root & Release Layout:** Migrated outer repository layout onto the 4-file clean root standard and `docs\` + OS-subfolder `Releases\` layout, and updated `e2e-qa/viewer` helper paths.
+
 ## [0.4.0] - 2026-11-29
 ### Added
 - **Pure-Static Overlay Promoter & Runtime Readiness Gate (`PureStaticOverlayPromoter`, `RecompCompilerPipeline`, `PsxCpu.Readiness`):** Added `--promote-profile <path>` and `--require-pure-static` CLI options in `reSlate.Compiler` to merge `bringup.profile.json` trace entries and indirect-jump targets into per-executable AOT seeds, emit epoch/hash-guarded `OverlayChunk_<id>.g.cs` (`IOverlayRecompModule`) verification wrappers (`VerifyPromotedOverlayGuard`, `TryExecutePromotedStatic`), and expose `PsxCpu.EvaluatePureStaticReadiness()` (`PureStaticReadinessReport`) certifying `isPureStaticReady` under `staticAotOnly`.

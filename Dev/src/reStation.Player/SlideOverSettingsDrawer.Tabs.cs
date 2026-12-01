@@ -120,52 +120,57 @@ internal sealed partial class SlideOverSettingsDrawer
 
     private void RenderControlsTab(PixelOverlayCanvas c, int x, int y, int w, RecompSettings s)
     {
-        AddToggle(c, new UiRect(x, y, w, 42), "Modern WASD + Mouse", s.ControlMode == ControlMode.ModernWasdMouse,
+        AddToggle(c, new UiRect(x, y, w, 38), "Modern WASD + Mouse", s.ControlMode == ControlMode.ModernWasdMouse,
             st => st.ControlMode = st.ControlMode == ControlMode.ModernWasdMouse ? ControlMode.ClassicTank : ControlMode.ModernWasdMouse,
             DrawerAction.MarkDirty, "Controls_ToggleModernMouse");
 
-        var minus = new UiRect(x, y + 50, 68, 36);
-        var plus = new UiRect(x + w - 68, y + 50, 68, 36);
+        var minus = new UiRect(x, y + 44, 68, 34);
+        var plus = new UiRect(x + w - 68, y + 44, 68, 34);
         UiPaint.Stepper(c, minus, plus, x + 92, $"Mouse Sens {s.MouseSensitivity:F1}");
         _hitBoxes.Add(new DrawerHitBox(minus, st => st.MouseSensitivity = Math.Max(0.2, Math.Round(st.MouseSensitivity - 0.2, 1)), DrawerAction.MarkDirty, ControlId: "Controls_SensMinus", Label: "-"));
         _hitBoxes.Add(new DrawerHitBox(plus, st => st.MouseSensitivity = Math.Min(4.0, Math.Round(st.MouseSensitivity + 0.2, 1)), DrawerAction.MarkDirty, ControlId: "Controls_SensPlus", Label: "+"));
 
-        int curY = y + 96;
-        IReadOnlyList<GameControlOptionDescriptor> options = _moduleProfile?.ControlOptions ?? Array.Empty<GameControlOptionDescriptor>();
-        foreach (GameControlOptionDescriptor opt in options)
+        var customBtn = new UiRect(x, y + 84, w, 36);
+        UiPaint.Pill(c, customBtn, "Customize Keybinds (3 Tiers)...", active: false);
+        _hitBoxes.Add(new DrawerHitBox(customBtn, _ => ActiveTab = 2, DrawerAction.MarkDirty, ControlId: "Controls_CustomizeKeybinds", Label: "Customize Keybinds"));
+
+        int curY = y + 128;
+        IReadOnlyList<GameControlOptionDescriptor> validOpts = (_moduleProfile?.ControlOptions ?? Array.Empty<GameControlOptionDescriptor>())
+            .Where(o => o.Choices.Count > 0).ToArray();
+        bool twoCol = validOpts.Count >= 5;
+        int colW = twoCol ? (w - 12) / 2 : w;
+        for (int idx = 0; idx < validOpts.Count; idx++)
         {
-            if (opt.Choices.Count == 0) continue;
-            UiPaint.Text(c, x, curY, opt.Label, UiPaint.Muted);
+            GameControlOptionDescriptor opt = validOpts[idx];
+            int colX = twoCol && (idx % 2 == 1) ? x + colW + 12 : x;
+            int rowY = twoCol ? curY + ((idx / 2) * 52) : curY + (idx * 56);
+            UiPaint.Text(c, colX, rowY, FitSummary(opt.Label, twoCol ? 24 : 48), UiPaint.Muted);
             int count = opt.Choices.Count;
-            int cw = (w - ((count - 1) * 6)) / count;
+            int cw = (colW - ((count - 1) * 4)) / count;
             string current = s.GetModuleOption(opt);
             for (int ci = 0; ci < count; ci++)
             {
                 GameControlOptionChoice choice = opt.Choices[ci];
-                var r = new UiRect(x + (ci * (cw + 6)), curY + 20, cw, 32);
+                var r = new UiRect(colX + (ci * (cw + 4)), rowY + 18, cw, 28);
                 UiPaint.Pill(c, r, choice.Label, string.Equals(current, choice.Value, StringComparison.OrdinalIgnoreCase));
                 string val = choice.Value;
                 string oid = opt.OptionId;
                 _hitBoxes.Add(new DrawerHitBox(r, st => st.SetModuleOption(oid, val), DrawerAction.MarkDirty, ControlId: $"Controls_Opt_{oid}_{val}", Label: choice.Label));
             }
-            curY += 60;
         }
+        curY += twoCol ? (((validOpts.Count + 1) / 2) * 52) + 6 : (validOpts.Count * 56) + 4;
 
-        curY += 4;
         string tierLabel = s.InputProfileMode switch
         {
             InputProfileMode.GlobalController => "Global 1:1 PS1",
             InputProfileMode.PerGameController => "Game 1:1 PS1",
             _ => _moduleProfile is not null ? _moduleProfile.ProfileDisplayName : "Game 1:1 Fallback"
         };
-        UiPaint.Text(c, x, curY, $"Active Tier: {tierLabel}", UiPaint.AccentText);
+        UiPaint.Text(c, x, curY, FitSummary($"Active Tier: {tierLabel}", 46), UiPaint.AccentText);
         (string line1, string line2) = BuildControlSummaryLines(s);
-        UiPaint.Text(c, x, curY + 28, line1, UiPaint.Muted);
-        UiPaint.Text(c, x, curY + 56, line2, UiPaint.Muted);
-
-        var customBtn = new UiRect(x, curY + 96, w, 42);
-        UiPaint.Pill(c, customBtn, "Customize Keybinds (3 Tiers)...", active: false);
-        _hitBoxes.Add(new DrawerHitBox(customBtn, _ => ActiveTab = 2, DrawerAction.MarkDirty, ControlId: "Controls_CustomizeKeybinds", Label: "Customize Keybinds"));
+        UiPaint.Text(c, x, curY + 22, line1, UiPaint.Muted);
+        if (!string.IsNullOrEmpty(line2))
+            UiPaint.Text(c, x, curY + 42, line2, UiPaint.Muted);
     }
 
     private (string Line1, string Line2) BuildControlSummaryLines(RecompSettings s)
@@ -242,9 +247,28 @@ internal sealed partial class SlideOverSettingsDrawer
     private void RenderDiscTab(PixelOverlayCanvas c, int x, int y, int w, IReStationModuleManifest? manifest, string discInfo)
     {
         UiPaint.BorderRect(c, new UiRect(x, y, w, 92), UiPaint.Panel, UiPaint.Border);
-        string title = manifest is null ? "Module: None loaded" : $"Module: {manifest.DisplayName} ({manifest.SerialNumber})";
+        int maxTitleChars = Math.Max(30, (w - 28) / 9);
+        string title;
+        if (manifest is null)
+        {
+            title = "Module: None loaded";
+        }
+        else
+        {
+            string full = $"Module: {manifest.DisplayName} ({manifest.SerialNumber})";
+            if (full.Length <= maxTitleChars)
+            {
+                title = full;
+            }
+            else
+            {
+                string suffix = $"... ({manifest.SerialNumber})";
+                int headBudget = Math.Max(12, maxTitleChars - suffix.Length);
+                title = $"Module: {manifest.DisplayName}"[..Math.Min($"Module: {manifest.DisplayName}".Length, headBudget)].TrimEnd() + suffix;
+            }
+        }
         UiPaint.Text(c, x + 14, y + 18, title, UiPaint.AccentText);
-        UiPaint.Text(c, x + 14, y + 50, discInfo, UiPaint.Muted);
+        UiPaint.Text(c, x + 14, y + 50, FitSummary(discInfo, maxTitleChars + 4), UiPaint.Muted);
 
         var swap = new UiRect(x, y + 112, w, 44);
         var loadMod = new UiRect(x, y + 168, w, 44);
