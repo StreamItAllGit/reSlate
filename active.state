@@ -16,8 +16,8 @@
   "productionSubpath": "StreamItAll\\reEngine\\engines\\reSlate",
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 22,
-  "completedTaskCount": 55,
+  "openTaskCount": 21,
+  "completedTaskCount": 56,
   "openReportCount": 2,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
@@ -44,7 +44,7 @@
     "autoPostOnRelease": true,
     "postMode": "direct"
   },
-  "updatedAtUtc": "2026-12-03T04:24:52Z",
+  "updatedAtUtc": "2026-12-03T04:30:33Z",
   "projectRole": "sdk",
   "projectCluster": "reEngine & Recomp"
 }
