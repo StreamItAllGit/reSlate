@@ -2,7 +2,7 @@
 
 **Current Active Version:** `0.4.0` *(Public Pre-1.0 Beta — Pure Win32 Setup Wizard, `Foundation v0.6.0` + `reEngine v0.7.0`, Pure-Static Overlay Promoter, Port 1+2 Analog/Rumble, Redbook CD-DA + SPU Mixer, Unified Multi-Disc Virtual Volume, `--save-dir` Routing & CLI/Hotkey Parity)*  
 **Next Target Milestone:** `0.5.0` *(Native 3D DirectX 12, Full GPU Vulkan Parity, `reEngine.Host` Cutover, Audio Filters/Jukebox, `F12` Capture Filters & Domain-Split Settings)*  
-**Lifecycle State:** [`active.state`](active.state)  
+**Lifecycle State:** [`active.state`](../../active.state)  
 **Last Updated:** `2026-11-29`
 
 ---

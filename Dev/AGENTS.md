@@ -7,5 +7,5 @@
 - [README.md](../README.md) | [FEATURES.md](docs/FEATURES.md) | [ROADMAP.md](docs/ROADMAP.md) | [CHANGELOG.md](../CHANGELOG.md) | [active.state](../active.state)
 
 ## 2. Manual Shelf (`Dev/docs/`)
-- [CHARTER.md](Dev/docs/CHARTER.md) | [DESIGN.md](Dev/docs/DESIGN.md) | [ARCHITECTURE.md](Dev/docs/ARCHITECTURE.md) | [INTERFACES.md](Dev/docs/INTERFACES.md) | [USER_GUIDE.md](Dev/docs/USER_GUIDE.md) | [OPERATIONS.md](Dev/docs/OPERATIONS.md)
+- [CHARTER.md](docs/CHARTER.md) | [DESIGN.md](docs/DESIGN.md) | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | [INTERFACES.md](docs/INTERFACES.md) | [USER_GUIDE.md](docs/USER_GUIDE.md) | [OPERATIONS.md](docs/OPERATIONS.md)
 - Local gitignored plans & reports: `Dev/docs/plans/tasklist.md` | `Dev/docs/reports/`

@@ -3,7 +3,7 @@
 - **Design Profile:** `PLATFORM_SDK_ENGINE` (`ENGINE`)
 - **Current Shipped Baseline:** `v0.4.0` (`Implemented`)
 - **Active Target Horizon:** `v0.5.0` (`Locked for v0.5.0`)
-- **Charter & Roadmap Anchors:** [CHARTER.md](CHARTER.md) · [ROADMAP.md](../../ROADMAP.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Charter & Roadmap Anchors:** [CHARTER.md](CHARTER.md) · [ROADMAP.md](ROADMAP.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
