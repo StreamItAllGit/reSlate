@@ -16,8 +16,8 @@
   "productionSubpath": "StreamItAll\\reEngine\\engines\\reSlate",
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 20,
-  "completedTaskCount": 52,
+  "openTaskCount": 24,
+  "completedTaskCount": 53,
   "openReportCount": 2,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
@@ -31,15 +31,20 @@
   "notes": "reSlate v0.4.0 Public Beta (https://github.com/StreamItAllGit/reSlate | Foundation v0.6.0 + reEngine v0.7.0 lockstep, pure Win32 InstallerWizardForm.RunDialog() w/ 0 Release WinForms/Foundation.UI [-56.1% install, -80.4% uninstall], PureStaticOverlayPromoter --promote-profile/--require-pure-static + PsxCpu.EvaluatePureStaticReadiness(), Port 1+2 dual-analog 0x42-0x4D/0x73 + HostRumbleDispatcher, multi-track .cue Redbook CD-DA + cached-track PsxCdRom.Cdda [-97.1% tick] + PsxSpu.Mixer [-91.9% enqueue, xaDrops==0], Unified Multi-Disc Virtual Volume .m3u w/ 0 swap prompts + DISC RSTX + --save-dir routing, --open/--demo-cart/F11/F12 CLI parity, preserving 0.1.x-0.4.x ABI). Scoped path to v1.0.0 & v2.0-v5.0: v0.5.0 (Native 3D DX12 & GPU Vulkan parity, reEngine.Host shell cutover, JIT toggle/RAM preload/FastBoot/SafeMode, VRR/21:9/Filters, Dedicated Audio LP-HP/Jukebox, audioFillPct fix & domain-split settings) -> v0.6.0 (Standalone Raw-Media Tier 3 JIT Boot, 10-Rail Menu/Dynamic Prompts, Save/Password Vaults + Quick-Save 1-Step Undo, isLookYInverted & 8-file Dual-Installer) -> v0.7.0 (Catalog/Dumper/hd_recipe/subtitle_recipe/.re* Hot-Reload, Built-In PS1 Research Tools & Opt-In Runtime API/Clean-Capture) -> v1.0.0 (Symmetric 2+ Confirmed Gold: KingsFieldRecomp + HMBackToNature-Recomp) -> v2.0-v5.0 (10-Platform/Achievements -> Creator Suite/Rewind/.reTas -> Remix/Soft-Patch/Randomizer -> Connected Rollback Netplay).",
   "discordPost": {
     "isEnabled": true,
-    "serverName": null,
-    "guildId": null,
-    "channelName": null,
-    "channelId": null,
-    "deliveryMethod": "webhook",
+    "serverName": "Stream & Friends",
+    "guildId": "106436280111349760",
+    "channelName": "updates",
+    "channelId": "1571994990165368962",
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
-    "autoPostOnRelease": true
+    "releaseChannelName": "releases",
+    "releaseChannelId": "1571995051322646558",
+    "releaseSecretEnvKey": "DISCORD_WEBHOOK_STREAMDOESDEV_RELEASES",
+    "deliveryMethod": "webhook",
+    "autoPostOnCommit": true,
+    "autoPostOnRelease": true,
+    "postMode": "direct"
   },
-  "updatedAtUtc": "2026-12-01T05:03:37.000Z",
+  "updatedAtUtc": "2026-12-03T02:54:32Z",
   "projectRole": "sdk",
   "projectCluster": "reEngine & Recomp"
 }
