@@ -46,5 +46,6 @@
   },
   "updatedAtUtc": "2026-12-03T04:35:33Z",
   "projectRole": "sdk",
-  "projectCluster": "reEngine & Recomp"
+  "projectCluster": "reEngine & Recomp",
+  "projectStage": "build"
 }
